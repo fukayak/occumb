@@ -565,6 +565,15 @@ test_that("set_inits_nimble replaces rho with double(n_rho)", {
   expect_equal(result[[1]]$rho, double(5))
 })
 
+test_that("set_inits_nimble drops initial values used only in the JAGS model", {
+  skip_if_not_installed("nimble")
+  mock_inits_jags <- function() list(z = 1, rho_partial_unit = matrix(0.5, 2, 3))
+  result <- occumb:::set_inits_nimble(mock_inits_jags, seed = TRUE,
+                                      n.chains = 1, n_rho = 3)
+  expect_false("rho_partial_unit" %in% names(result[[1]]))
+  expect_equal(result[[1]]$rho, double(3))
+})
+
 test_that("set_inits_nimble includes .RNG.seed", {
   skip_if_not_installed("nimble")
   result <- occumb:::set_inits_nimble(mock_inits, seed = TRUE,

@@ -231,7 +231,7 @@ test_that("Code for initial value function is correct for 144 available models",
              "                           const$I, margs$M),",
              "         Mu       = stats::rnorm(margs$M, sd = 0.1),",
              "         sigma    = stats::rnorm(margs$M, mean = 1, sd = 0.1),",
-             "         rho      = {rho <- matrix(NA, margs$M - 1, margs$M); rho[upper.tri(rho)] <- 0; rho})",
+             "         rho_partial_unit = {x <- matrix(NA, margs$M - 1, margs$M); x[upper.tri(x)] <- 0.5; x})",
              "}")
 
     res <- inits_code(const, margs, dat)
@@ -265,7 +265,7 @@ test_that("Code for initial value function is correct for 144 available models",
     ans <- c(ans,
              sprintf("         sigma    = stats::runif(margs$M, min = 0, max = %s),",
                      dat$prior_ulim),
-             "         rho      = {rho <- matrix(NA, margs$M - 1, margs$M); rho[upper.tri(rho)] <- 0; rho})")
+             "         rho_partial_unit = {x <- matrix(NA, margs$M - 1, margs$M); x[upper.tri(x)] <- 0.5; x})")
 
     ans <- c(ans, "}")
 
@@ -489,6 +489,37 @@ test_that("JAGS code is correct for 144 available models", {
                             theta_shared = cases$theta_shared[i],
                             psi_shared   = cases$psi_shared[i])
     expect_equal(res, ans)
+  }
+})
+
+### Tests for the JAGS model with correlated species effects -------------------
+test_that("JAGS models with four species effects run without numerical errors", {
+  skip_on_cran()
+
+  I <- 2
+  J <- 2
+  K <- 2
+  M <- 4
+  # With the previous multivariate normal specification, these settings stopped
+  # with "Non positive definite matrix in call to logdet" in JAGS 5
+  for (seed in c(2, 4, 5, 6)) {
+    set.seed(seed)
+    data <- occumbData(
+      y = array(sample.int(I * J * K), dim = c(I, J, K)),
+      spec_cov = list(cov1 = rnorm(I)),
+      site_cov = list(cov2 = rnorm(J), cov3 = factor(1:J)),
+      repl_cov = list(cov4 = matrix(rnorm(J * K), J, K)))
+
+    fit <- expect_no_error(occumb(formula_phi = ~ cov4, data = data,
+                                  verbose = FALSE))
+
+    rho <- fit@fit$sims.list$rho
+    expect_equal(dim(rho)[-1], c(M - 1, M))
+    is_estimated <- upper.tri(matrix(NA, M - 1, M))
+    rho_estimated <- apply(rho, 1, function(x) x[is_estimated])
+    expect_false(anyNA(rho_estimated))
+    expect_true(all(abs(rho_estimated) <= 1))
+    expect_true(all(is.na(apply(rho, 1, function(x) x[!is_estimated]))))
   }
 })
 

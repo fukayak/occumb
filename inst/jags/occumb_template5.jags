@@ -9,7 +9,16 @@
             gamma[i, m] <- spec_eff[i, m_psi[m]]
         }
 
-        spec_eff[i, 1:M] ~ dmnorm.vcov(Mu[1:M], Sigma)
+        # Multivariate normal distribution of species effects, expressed as a
+        # product of univariate conditional normal distributions
+        spec_eff_mean[i, 1] <- Mu[1]
+        for (m in 2:M) {
+            spec_eff_mean[i, m] <- Mu[m] + sigma[m] * inprod(L[m, 1:(m - 1)], spec_eff_std[i, 1:(m - 1)])
+        }
+        for (m in 1:M) {
+            spec_eff[i, m] ~ dnorm(spec_eff_mean[i, m], pow(sigma[m] * L[m, m], -2))
+            spec_eff_std[i, m] <- (spec_eff[i, m] - spec_eff_mean[i, m]) / (sigma[m] * L[m, m])
+        }
     }
 
     # Priors
@@ -17,14 +26,30 @@
         Mu[m] ~ dnorm(0, prior_prec)
     }
 
-    for (m in 1:M) {
-        Sigma[m, m] <- pow(sigma[m], 2)
-    }
+    # Uniform prior over correlation matrices, specified via partial correlations
     for (m1 in 1:(M - 1)) {
         for (m2 in (m1 + 1):M) {
-            Sigma[m1, m2] <- rho[m1, m2] * sigma[m1] * sigma[m2]
-            Sigma[m2, m1] <- rho[m1, m2] * sigma[m1] * sigma[m2]
-            rho[m1, m2] ~ dunif(-1, 1)
+            rho_partial_unit[m1, m2] ~ dbeta(1 + (M - 1 - m1) / 2, 1 + (M - 1 - m1) / 2)
+            rho_partial[m1, m2] <- 2 * rho_partial_unit[m1, m2] - 1
+        }
+    }
+
+    # Cholesky factor (L) of the correlation matrix
+    # var_remaining[m1, m2]: variance of effect m2 not explained by effects 1 to m1 - 1
+    L[1, 1] <- 1
+    for (m2 in 2:M) {
+        var_remaining[1, m2] <- 1
+        for (m1 in 1:(m2 - 1)) {
+            L[m2, m1] <- rho_partial[m1, m2] * sqrt(var_remaining[m1, m2])
+            var_remaining[m1 + 1, m2] <- var_remaining[m1, m2] * (1 - pow(rho_partial[m1, m2], 2))
+        }
+        L[m2, m2] <- sqrt(var_remaining[m2, m2])
+    }
+
+    # Correlation coefficients
+    for (m1 in 1:(M - 1)) {
+        for (m2 in (m1 + 1):M) {
+            rho[m1, m2] <- inprod(L[m1, 1:m1], L[m2, 1:m1])
         }
     }
 

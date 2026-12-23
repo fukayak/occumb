@@ -1,3 +1,6 @@
+# occumb (development version)
+* Fix an error that could stop `occumb()` with JAGS 5 ("Non positive definite matrix in call to logdet"). The multivariate normal distribution of species-specific effects in the JAGS model is now expressed as an equivalent product of univariate conditional normal distributions. The model and prior distributions for the JAGS engine are unchanged.
+
 ## occumb 1.3.0 (2026-04-04)
 * Add an option to select the NIMBLE engine in `occumb()` (thanks to `hoxo-m`).
 * Add a vignette comparing the performance of the JAGS and NIMBLE engines.

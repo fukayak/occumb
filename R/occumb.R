@@ -57,8 +57,11 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #'  variance) \code{prior_prec} is specified. For the standard deviation of
 #'  species-specific effects, a uniform prior distribution with a lower limit of
 #'  zero and an upper limit of \code{prior_ulim} is specified. For the correlation
-#'  coefficient of species-specific effects, a uniform prior distribution in the
-#'  range of \eqn{-}1 to 1 is specified by default.
+#'  coefficients of species-specific effects, a joint uniform prior distribution
+#'  over all valid (i.e., positive definite) correlation matrices is specified
+#'  (Lewandowski et al. 2009) when \code{engine = "JAGS"}. When
+#'  \code{engine = "NIMBLE"}, an independent uniform prior distribution in the
+#'  range of \eqn{-}1 to 1 is specified for each correlation coefficient.
 #'
 #'  See \href{https://fukayak.github.io/occumb/articles/model_specification.html}{the package vignette}
 #'  for details on the model specifications in \code{occumb()}.
@@ -133,6 +136,11 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #'      replicated environmental DNA metabarcoding. \emph{Methods in Ecology
 #'      and Evolution} \strong{13}:183--193.
 #'      \doi{10.1111/2041-210X.13732}
+#'
+#' D. Lewandowski, D. Kurowicka and H. Joe (2009)
+#' Generating random correlation matrices based on vines and extended onion
+#' method. \emph{Journal of Multivariate Analysis} \strong{100}:1989--2001.
+#' \doi{10.1016/j.jmva.2009.04.008}
 #' @examples
 #' # Generate the smallest random dataset (2 species * 2 sites * 2 reps)
 #' I <- 2 # Number of species
@@ -504,7 +512,7 @@ inits_code <- function(const, margs, dat) {
                      dat$prior_ulim))
   }
   out <- c(out,
-           "         rho      = {rho <- matrix(NA, margs$M - 1, margs$M); rho[upper.tri(rho)] <- 0; rho})")
+           "         rho_partial_unit = {x <- matrix(NA, margs$M - 1, margs$M); x[upper.tri(x)] <- 0.5; x})")
 
   out <- c(out, "}")
 

@@ -563,6 +563,7 @@ set_inits_nimble <- function(inits, seed, n.chains, n_rho) {
   inits_nimble <- lapply(seeds, function(s) {
     set.seed(s)
     i <- inits()
+    i$rho_partial_unit <- NULL # Used only in the JAGS model
     i$rho <- double(n_rho)
     append(i, list(.RNG.seed = s))
   })
