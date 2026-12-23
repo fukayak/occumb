@@ -26,7 +26,8 @@
         Mu[m] ~ dnorm(0, prior_prec)
     }
 
-    # Uniform prior over correlation matrices, specified via partial correlations
+    # LKJ(1) prior (i.e., uniform prior over correlation matrices), specified via
+    # beta priors on partial correlations (Lewandowski et al. 2009)
     for (m1 in 1:(M - 1)) {
         for (m2 in (m1 + 1):M) {
             rho_partial_unit[m1, m2] ~ dbeta(1 + (M - 1 - m1) / 2, 1 + (M - 1 - m1) / 2)

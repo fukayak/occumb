@@ -383,7 +383,7 @@ default_data <- make_test_data()
 default_data_shared <- make_test_data(shared = TRUE)
 default_const_result <- occumb:::set_const_nimble(default_const, default_data)
 default_data_result <- occumb:::set_data_nimble(default_data)
-mock_inits <- function() list(z = 1, rho = matrix(0, 1, 2))
+mock_inits <- function() list(z = 1, rho_partial_unit = matrix(0.5, 2, 3))
 
 ## pad_dummy_value / make_rho_index --------------------------------------------
 
@@ -493,12 +493,12 @@ test_that("set_data_nimble includes cov_*_shared when shared", {
 test_that("set_inits_nimble with seed=TRUE produces reproducible results", {
   skip_if_not_installed("nimble")
   result1 <- occumb:::set_inits_nimble(mock_inits, seed = TRUE,
-                                       n.chains = 2, n_rho = 3)
+                                       n.chains = 2, M = 3)
   result2 <- occumb:::set_inits_nimble(mock_inits, seed = TRUE,
-                                       n.chains = 2, n_rho = 3)
+                                       n.chains = 2, M = 3)
   expect_equal(result1[[1]]$z, result2[[1]]$z)
   expect_equal(result1[[2]]$z, result2[[2]]$z)
-  expect_equal(result1[[1]]$rho, result2[[1]]$rho)
+  expect_equal(result1[[1]]$rho_chol, result2[[1]]$rho_chol)
   expect_equal(result1[[1]]$.RNG.seed, result2[[1]]$.RNG.seed)
   expect_equal(result1[[2]]$.RNG.seed, result2[[2]]$.RNG.seed)
 })
@@ -506,14 +506,14 @@ test_that("set_inits_nimble with seed=TRUE produces reproducible results", {
 test_that("set_inits_nimble with seed=NULL returns n.chains elements", {
   skip_if_not_installed("nimble")
   result <- occumb:::set_inits_nimble(mock_inits, seed = NULL,
-                                      n.chains = 3, n_rho = 1)
+                                      n.chains = 3, M = 3)
   expect_length(result, 3)
 })
 
 test_that("set_inits_nimble with seed=FALSE produces distinct per-chain seeds", {
   skip_if_not_installed("nimble")
   result <- occumb:::set_inits_nimble(mock_inits, seed = FALSE,
-                                      n.chains = 3, n_rho = 1)
+                                      n.chains = 3, M = 3)
   expect_length(result, 3)
   seeds <- vapply(result, function(x) x$.RNG.seed, numeric(1))
   expect_equal(length(unique(seeds)), 3)
@@ -522,7 +522,7 @@ test_that("set_inits_nimble with seed=FALSE produces distinct per-chain seeds", 
 test_that("set_inits_nimble with numeric vector uses seeds directly", {
   skip_if_not_installed("nimble")
   result <- occumb:::set_inits_nimble(mock_inits, seed = c(10, 20),
-                                      n.chains = 2, n_rho = 1)
+                                      n.chains = 2, M = 3)
   expect_equal(result[[1]]$.RNG.seed, 10)
   expect_equal(result[[2]]$.RNG.seed, 20)
 })
@@ -531,7 +531,7 @@ test_that("set_inits_nimble with single numeric expands to per-chain seeds", {
   skip_if_not_installed("nimble")
   expect_message(
     result <- occumb:::set_inits_nimble(mock_inits, seed = 100,
-                                        n.chains = 3, n_rho = 1),
+                                        n.chains = 3, M = 3),
     "Expanding"
   )
   expect_equal(result[[1]]$.RNG.seed, 100)
@@ -543,7 +543,7 @@ test_that("set_inits_nimble errors on invalid seed", {
   skip_if_not_installed("nimble")
   expect_error(
     occumb:::set_inits_nimble(mock_inits, seed = "abc",
-                              n.chains = 2, n_rho = 1),
+                              n.chains = 2, M = 3),
     "Invalid 'seed'"
   )
 })
@@ -552,32 +552,24 @@ test_that("set_inits_nimble errors when seed vector length != n.chains", {
   skip_if_not_installed("nimble")
   expect_error(
     occumb:::set_inits_nimble(mock_inits, seed = c(1, 2, 3),
-                              n.chains = 2, n_rho = 1),
+                              n.chains = 2, M = 3),
     "Invalid 'seed'"
   )
 })
 
-test_that("set_inits_nimble replaces rho with double(n_rho)", {
+test_that("set_inits_nimble replaces rho_partial_unit with rho_chol", {
   skip_if_not_installed("nimble")
-  mock_inits_large_rho <- function() list(z = 1, rho = matrix(99, 2, 3))
-  result <- occumb:::set_inits_nimble(mock_inits_large_rho, seed = TRUE,
-                                      n.chains = 1, n_rho = 5)
-  expect_equal(result[[1]]$rho, double(5))
-})
-
-test_that("set_inits_nimble drops initial values used only in the JAGS model", {
-  skip_if_not_installed("nimble")
-  mock_inits_jags <- function() list(z = 1, rho_partial_unit = matrix(0.5, 2, 3))
-  result <- occumb:::set_inits_nimble(mock_inits_jags, seed = TRUE,
-                                      n.chains = 1, n_rho = 3)
+  result <- occumb:::set_inits_nimble(mock_inits, seed = TRUE,
+                                      n.chains = 1, M = 3)
   expect_false("rho_partial_unit" %in% names(result[[1]]))
-  expect_equal(result[[1]]$rho, double(3))
+  expect_equal(result[[1]]$rho_chol, diag(3))
+  expect_equal(result[[1]]$z, 1)
 })
 
 test_that("set_inits_nimble includes .RNG.seed", {
   skip_if_not_installed("nimble")
   result <- occumb:::set_inits_nimble(mock_inits, seed = TRUE,
-                                      n.chains = 2, n_rho = 1)
+                                      n.chains = 2, M = 3)
   for (i in seq_along(result)) {
     expect_true(".RNG.seed" %in% names(result[[i]]))
     expect_true(is.numeric(result[[i]]$.RNG.seed))
@@ -591,7 +583,45 @@ test_that("set_inits_nimble warns on duplicate seeds", {
   on.exit(nimble::nimbleOptions(verbose = old_verbose))
   expect_message(
     occumb:::set_inits_nimble(mock_inits, seed = c(42, 42),
-                              n.chains = 2, n_rho = 1),
+                              n.chains = 2, M = 3),
     "duplicates"
   )
+})
+
+### Tests for the NIMBLE model of correlated species effects --------------------
+test_that("NIMBLE model constructs a valid covariance matrix from sigma and rho", {
+  skip_on_cran()
+  skip_if_not_installed("nimble")
+  occumb:::attach_nimble_package()
+
+  I <- 2
+  M <- 4
+  template5 <- readLines(system.file("nimble", "occumb_template5.nimble",
+                                     package = "occumb"))
+  # Prepend the opening lines of the model and the loop over species
+  code <- occumb:::to_model_code(c("{", "    for (i in 1:I) {", template5, "}"))
+  rho_index <- occumb:::make_rho_index(M)
+  model <- suppressMessages(nimble::nimbleModel(
+    code,
+    constants = list(I = I, M = M, M_phi = 2, M_theta = 2, M_psi = 2,
+                     m_phi = 1:2, m_theta = 2:3, m_psi = 3:4,
+                     rho_index = rho_index, prior_prec = 1, prior_ulim = 10)))
+
+  set.seed(1)
+  for (draw in 1:20) {
+    sigma <- runif(M, 0, 10)
+    model$sigma <- sigma
+    model$simulate("rho_chol")
+    model$calculate(model$getDependencies(c("rho_chol", "sigma"),
+                                          determOnly = TRUE))
+
+    correlation <- diag(M)
+    correlation[upper.tri(correlation)] <-
+      model$rho[rho_index[upper.tri(rho_index)]]
+    correlation[lower.tri(correlation)] <- t(correlation)[lower.tri(correlation)]
+
+    expect_equal(crossprod(model$Sigma_chol),
+                 correlation * outer(sigma, sigma))
+    expect_true(all(eigen(correlation, symmetric = TRUE)$values > 0))
+  }
 })

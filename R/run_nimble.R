@@ -70,8 +70,7 @@ run_nimble <- function(data, const, inits, params, model_code_strings, model_fil
   data_nimble <- set_data_nimble(data)
 
   # Set initial values
-  n_rho <- max(const_nimble$rho_index)
-  inits_nimble <- set_inits_nimble(inits, seed, n.chains, n_rho)
+  inits_nimble <- set_inits_nimble(inits, seed, n.chains, M = const_nimble$M)
 
   # Run MCMC in NIMBLE
   start_time <- Sys.time()
@@ -541,7 +540,7 @@ pad_dummy_value <- function(x, dummy_value = -999) {
   }
 }
 
-set_inits_nimble <- function(inits, seed, n.chains, n_rho) {
+set_inits_nimble <- function(inits, seed, n.chains, M) {
   if (is.null(seed)) {
     seeds <- floor(stats::runif(n.chains, min = 1, max = 1e+05))
   } else if (isFALSE(seed) && length(seed) == 1L) {
@@ -564,7 +563,7 @@ set_inits_nimble <- function(inits, seed, n.chains, n_rho) {
     set.seed(s)
     i <- inits()
     i$rho_partial_unit <- NULL # Used only in the JAGS model
-    i$rho <- double(n_rho)
+    i$rho_chol <- diag(M)
     append(i, list(.RNG.seed = s))
   })
   inits_nimble

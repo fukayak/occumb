@@ -149,11 +149,9 @@ prior distribution with a mean of 0 and precision (i.e., the inverse of the
 variance) \code{prior_prec} is specified. For the standard deviation of
 species-specific effects, a uniform prior distribution with a lower limit of
 zero and an upper limit of \code{prior_ulim} is specified. For the correlation
-coefficients of species-specific effects, a joint uniform prior distribution
-over all valid (i.e., positive definite) correlation matrices is specified
-(Lewandowski et al. 2009) when \code{engine = "JAGS"}. When
-\code{engine = "NIMBLE"}, an independent uniform prior distribution in the
-range of \eqn{-}1 to 1 is specified for each correlation coefficient.
+matrix of species-specific effects, an LKJ(1) prior distribution (Lewandowski
+et al. 2009), which is uniform over all valid (i.e., positive definite)
+correlation matrices, is specified for both the JAGS and NIMBLE engines.
 
 See \href{https://fukayak.github.io/occumb/articles/model_specification.html}{the package vignette}
 for details on the model specifications in \code{occumb()}.

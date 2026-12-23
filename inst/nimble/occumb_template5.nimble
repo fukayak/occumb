@@ -9,7 +9,7 @@
             gamma[i, m] <- spec_eff[i, m_psi[m]]
         }
 
-        spec_eff[i, 1:M] ~ dmnorm(Mu[1:M], cov = Sigma[1:M, 1:M])
+        spec_eff[i, 1:M] ~ dmnorm(Mu[1:M], cholesky = Sigma_chol[1:M, 1:M], prec_param = 0)
     }
 
     # Priors
@@ -17,14 +17,22 @@
         Mu[m] ~ dnorm(0, prior_prec)
     }
 
-    for (m in 1:M) {
-        Sigma[m, m] <- pow(sigma[m], 2)
+    # LKJ(1) prior (i.e., uniform prior over correlation matrices), specified for
+    # the upper triangular Cholesky factor (rho_chol) of the correlation matrix
+    rho_chol[1:M, 1:M] ~ dlkj_corr_cholesky(1, M)
+
+    # Upper triangular Cholesky factor of the covariance matrix:
+    # Sigma = t(Sigma_chol) %*% Sigma_chol
+    for (m1 in 1:M) {
+        for (m2 in 1:M) {
+            Sigma_chol[m1, m2] <- rho_chol[m1, m2] * sigma[m2]
+        }
     }
+
+    # Correlation coefficients
     for (m1 in 1:(M - 1)) {
         for (m2 in (m1 + 1):M) {
-            Sigma[m1, m2] <- rho[rho_index[m1, m2]] * sigma[m1] * sigma[m2]
-            Sigma[m2, m1] <- Sigma[m1, m2]
-            rho[rho_index[m1, m2]] ~ dunif(-1, 1)
+            rho[rho_index[m1, m2]] <- inprod(rho_chol[1:m1, m1], rho_chol[1:m1, m2])
         }
     }
 

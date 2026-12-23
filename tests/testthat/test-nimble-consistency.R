@@ -206,3 +206,26 @@ test_that("Downstream functions work on covariate model for both engines", {
     expect_no_error(predict(fit_nimble_cov, parameter = param))
   }
 })
+
+## Group 9: Validity of correlation matrices ----------------------------------
+test_that("Posterior samples of rho form positive definite matrices in NIMBLE", {
+  M <- 4
+  data_repl_cov <- occumbData(
+    y = y,
+    repl_cov = list(cov3 = matrix(c(-1, 0.5, 1, -0.5), J, K))
+  )
+  fit <- occumb(formula_phi = ~ cov3, data = data_repl_cov, engine = "NIMBLE",
+                n.chains = 2, n.burnin = 1000, n.thin = 1, n.iter = 3000,
+                seed = TRUE, verbose = FALSE)
+
+  rho <- fit@fit$sims.list$rho
+  expect_equal(dim(rho)[-1], c(M - 1, M))
+  min_eigenvalues <- apply(rho, 1, function(rho_draw) {
+    correlation <- rbind(rho_draw, NA)
+    correlation[lower.tri(correlation)] <- t(correlation)[lower.tri(correlation)]
+    diag(correlation) <- 1
+    min(eigen(correlation, symmetric = TRUE, only.values = TRUE)$values)
+  })
+  # Allow for rounding errors in nearly singular matrices
+  expect_true(all(min_eigenvalues > -1e-8))
+})
