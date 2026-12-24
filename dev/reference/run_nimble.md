@@ -86,7 +86,7 @@ run_nimble(
   `n.cores`
 
   :   Number of worker processes when `parallel=TRUE`. Defaults to
-      [`parallel::detectCores()`](https://rdrr.io/r/parallel/detectCores.html).
+      `parallel::detectCores() - 1` (minimum 1), capped at `n.chains`.
 
   `store.data`
 

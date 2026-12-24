@@ -140,9 +140,9 @@ fit <- occumb(data = data)
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 31
-#>    Total graph size: 133
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 35
+#>    Total graph size: 189
 #> 
 #> Initializing model
 #> 
@@ -165,8 +165,8 @@ gof_result <- gof(fit)
 gof_result
 #> Posterior predictive check for an occumbFit object:
 #>  Statistics: Freeman-Tukey 
-#>  p-value:    0.47175 
-#>  Discrepancy statistics for observed data:   1.18 (mean), 0.61 (sd) 
-#>  Discrepancy statistics for replicated data: 1.32 (mean), 1.1 (sd) 
+#>  p-value:    0.488 
+#>  Discrepancy statistics for observed data:   1.16 (mean), 0.62 (sd) 
+#>  Discrepancy statistics for replicated data: 1.35 (mean), 1.12 (sd) 
 # }
 ```

@@ -31,18 +31,21 @@ you also need to install the
 [nimble](https://CRAN.R-project.org/package=nimble) package separately:
 
 ``` r
+
 install.packages("nimble")
 ```
 
 You can then install the latest stable version of the package from CRAN:
 
 ``` r
+
 install.packages("occumb")
 ```
 
 or the GitHub repository:
 
 ``` r
+
 remotes::install_github("fukayak/occumb", ref = "main")
 ```
 

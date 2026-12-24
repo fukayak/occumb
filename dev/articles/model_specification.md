@@ -133,14 +133,14 @@ species index, `j` is the site index, `speccov1` is a continuous species
 covariate, and `sitecov1` and `sitecov2` are continuous site covariates.
 `psi` can be modeled as a function of the species and site covariates.
 
-| `formula_psi`           | `formula_psi_shared` | Linear predictor specified                                                                                                         |
-|:------------------------|:---------------------|:-----------------------------------------------------------------------------------------------------------------------------------|
-| `~ 1`                   | `~ 1`                | `logit(psi[i]) = gamma[i, 1]`                                                                                                      |
-| `~ sitecov1`            | `~ 1`                | `logit(psi[i, j]) = gamma[i, 1] + gamma[i, 2] * sitecov1[j]`                                                                       |
-| `~ sitecov1 + sitecov2` | `~ 1`                | `logit(psi[i, j]) = gamma[i, 1] + gamma[i, 2] * sitecov1[j] + gamma[i, 3] * sitecov2[j]`                                           |
-| `~ sitecov1 * sitecov2` | `~ 1`                | `logit(psi[i, j]) = gamma[i, 1] + gamma[i, 2] * sitecov1[j] + gamma[i, 3] * sitecov2[j] + gamma[i, 4] * sitecov1[j] * sitecov2[j]` |
-| `~ 1`                   | `~ speccov1`         | `logit(psi[i]) = gamma[i, 1] + gamma_shared[1] * speccov1[i]`                                                                      |
-| `~ 1`                   | `~ sitecov1`         | `logit(psi[i, j]) = gamma[i, 1] + gamma_shared[1] * sitecov1[j]`                                                                   |
+| `formula_psi` | `formula_psi_shared` | Linear predictor specified |
+|:---|:---|:---|
+| `~ 1` | `~ 1` | `logit(psi[i]) = gamma[i, 1]` |
+| `~ sitecov1` | `~ 1` | `logit(psi[i, j]) = gamma[i, 1] + gamma[i, 2] * sitecov1[j]` |
+| `~ sitecov1 + sitecov2` | `~ 1` | `logit(psi[i, j]) = gamma[i, 1] + gamma[i, 2] * sitecov1[j] + gamma[i, 3] * sitecov2[j]` |
+| `~ sitecov1 * sitecov2` | `~ 1` | `logit(psi[i, j]) = gamma[i, 1] + gamma[i, 2] * sitecov1[j] + gamma[i, 3] * sitecov2[j] + gamma[i, 4] * sitecov1[j] * sitecov2[j]` |
+| `~ 1` | `~ speccov1` | `logit(psi[i]) = gamma[i, 1] + gamma_shared[1] * speccov1[i]` |
+| `~ 1` | `~ sitecov1` | `logit(psi[i, j]) = gamma[i, 1] + gamma_shared[1] * sitecov1[j]` |
 
 In
 [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md),
@@ -187,14 +187,14 @@ species index, `j` is the site index, `k` is the replicate index,
 `speccov1` is a continuous species covariate, `sitecov1` is a continuous
 site covariate, and `replcov1` is a continuous replicate covariate.
 
-| `formula_theta` | `formula_theta_shared` | Linear predictor specified                                             |
-|:----------------|:-----------------------|:-----------------------------------------------------------------------|
-| `~ 1`           | `~ 1`                  | `logit(theta[i]) = beta[i, 1]`                                         |
-| `~ sitecov1`    | `~ 1`                  | `logit(theta[i, j]) = beta[i, 1] + beta[i, 2] * sitecov1[j]`           |
-| `~ replcov1`    | `~ 1`                  | `logit(theta[i, j, k]) = beta[i, 1] + beta[i, 2] * replcov1[j, k]`     |
-| `~ 1`           | `~ speccov1`           | `logit(theta[i]) = beta[i, 1] + beta_shared[1] * speccov1[i]`          |
-| `~ 1`           | `~ sitecov1`           | `logit(theta[i, j]) = beta[i, 1] + beta_shared[1] * sitecov1[j]`       |
-| `~ 1`           | `~ replcov1`           | `logit(theta[i, j, k]) = beta[i, 1] + beta_shared[1] * replcov1[j, k]` |
+| `formula_theta` | `formula_theta_shared` | Linear predictor specified |
+|:---|:---|:---|
+| `~ 1` | `~ 1` | `logit(theta[i]) = beta[i, 1]` |
+| `~ sitecov1` | `~ 1` | `logit(theta[i, j]) = beta[i, 1] + beta[i, 2] * sitecov1[j]` |
+| `~ replcov1` | `~ 1` | `logit(theta[i, j, k]) = beta[i, 1] + beta[i, 2] * replcov1[j, k]` |
+| `~ 1` | `~ speccov1` | `logit(theta[i]) = beta[i, 1] + beta_shared[1] * speccov1[i]` |
+| `~ 1` | `~ sitecov1` | `logit(theta[i, j]) = beta[i, 1] + beta_shared[1] * sitecov1[j]` |
+| `~ 1` | `~ replcov1` | `logit(theta[i, j, k]) = beta[i, 1] + beta_shared[1] * replcov1[j, k]` |
 
 In
 [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md),
@@ -215,11 +215,11 @@ The same rule applies to the `phi` modeling. The following is an example
 of a more complex case involving interactions between different types of
 covariates.
 
-| `formula_phi`           | `formula_phi_shared`    | Linear predictor specified                                                                                                                                                     |
-|:------------------------|:------------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `~ 1`                   | `~ 1`                   | `log(phi[i]) = alpha[i, 1]`                                                                                                                                                    |
-| `~ sitecov1 * replcov1` | `~ 1`                   | `log(phi[i, j, k]) = alpha[i, 1] + alpha[i, 2] * sitecov1[j] + alpha[i, 3] * replcov1[j, k] + alpha[i, 4] * sitecov1[j] * replcov1[j, k]`                                      |
-| `~ replcov1`            | `~ speccov1 * sitecov1` | `log(phi[i, j, k]) = alpha[i, 1] + alpha[i, 2] * replcov1[j, k] + alpha_shared[1] * speccov1[i] + alpha_shared[2] * sitecov1[j] + alpha_shared[3] * speccov1[i] * sitecov1[j]` |
+| `formula_phi` | `formula_phi_shared` | Linear predictor specified |
+|:---|:---|:---|
+| `~ 1` | `~ 1` | `log(phi[i]) = alpha[i, 1]` |
+| `~ sitecov1 * replcov1` | `~ 1` | `log(phi[i, j, k]) = alpha[i, 1] + alpha[i, 2] * sitecov1[j] + alpha[i, 3] * replcov1[j, k] + alpha[i, 4] * sitecov1[j] * replcov1[j, k]` |
+| `~ replcov1` | `~ speccov1 * sitecov1` | `log(phi[i, j, k]) = alpha[i, 1] + alpha[i, 2] * replcov1[j, k] + alpha_shared[1] * speccov1[i] + alpha_shared[2] * sitecov1[j] + alpha_shared[3] * speccov1[i] * sitecov1[j]` |
 
 In
 [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md),

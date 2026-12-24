@@ -13,11 +13,13 @@ package. The [`summary()`](https://rdrr.io/r/base/summary.html) function
 can be used to provide an overview of the dataset.
 
 ``` r
+
 data(fish)
 summary(fish)
 ```
 
 ``` r
+
 #> Sequence read counts:
 #>  Number of species, I = 50
 #>  Number of sites, J = 50
@@ -61,6 +63,7 @@ to set up a data object.
 If you want to display the entire data, just type `fish`.
 
 ``` r
+
 fish # Result not shown
 ```
 
@@ -87,6 +90,7 @@ Fitting a null model (i.e., an intercept-only model, although the value
 of the intercept is species-specific) is very simple, as follows:
 
 ``` r
+
 fit0 <- occumb(data = fish, parallel = TRUE)
 ```
 
@@ -103,6 +107,7 @@ A model incorporating species and site covariates from the `fish`
 dataset can be fitted as follows:
 
 ``` r
+
 fit1 <- occumb(
   formula_psi = ~riverbank,
   formula_phi_shared = ~mismatch,
@@ -136,6 +141,7 @@ arguments to obtain longer and less autocorrelated MCMC samples. In the
 following, `n.iter` and `n.thin` are set to twice the default.
 
 ``` r
+
 fit1x <- occumb(
   formula_psi = ~riverbank,
   formula_phi_shared = ~mismatch,
@@ -167,6 +173,7 @@ Enter the object name `fit1` to display a summary of the MCMC results,
 including a table of posterior estimates for each saved parameter.
 
 ``` r
+
 fit1 # Result not shown
 ```
 
@@ -174,6 +181,7 @@ The [`plot()`](https://rdrr.io/r/graphics/plot.default.html) function
 draws a trace plot and density plot for each parameter.
 
 ``` r
+
 plot(fit1) # Outputs many figures; enter "Esc" or "Ctrl + C" to quit
 ```
 
@@ -198,10 +206,12 @@ and a quick overview of the convergence of the relevant model
 parameters.
 
 ``` r
+
 summary(fit1)
 ```
 
 ``` r
+
 #> Summary for an occumbFit object
 #>
 #> Summary of data:
@@ -310,11 +320,13 @@ the site occupancy probability `psi` using the
 function.
 
 ``` r
+
 post_summary_psi <- get_post_summary(fit1, "psi")
 post_summary_psi
 ```
 
 ``` r
+
 #>                  mean          sd        2.5%        25%        50%        75%      97.5%     Rhat n.eff overlap0 f
 #> psi[1,1]   0.64607375 0.083034133 0.466158634 0.59382744 0.65078275 0.70478301 0.79318634 1.001697  1264        0 1
 #> psi[2,1]   0.28250539 0.089275014 0.136970706 0.21789079 0.27480943 0.33672122 0.47971573 1.013796   317        0 1
@@ -337,18 +349,22 @@ Information regarding the dimensions of the parameters is provided in
 the attributes of the resulting object.
 
 ``` r
+
 attributes(post_summary_psi)$dimension
 ```
 
 ``` r
+
 #> [1] "Species" "Site"
 ```
 
 ``` r
+
 attributes(post_summary_psi)$label
 ```
 
 ``` r
+
 #> $Species
 #>  [1] "Abbottina rivularis"
 #>  [2] "Acanthogobius lactipes"
@@ -418,19 +434,23 @@ Let us also look at the posterior summary of `gamma`, which denotes
 species-specific effects on `psi`.
 
 ``` r
+
 post_summary_gamma <- get_post_summary(fit1, "gamma")
 attributes(post_summary_gamma)$dimension
 ```
 
 ``` r
+
 #> [1] "Species" "Effects"
 ```
 
 ``` r
+
 attributes(post_summary_gamma)$label$Effects
 ```
 
 ``` r
+
 #> [1] "(Intercept)"                 "riverbankwithout_vegetation"
 ```
 
@@ -441,10 +461,12 @@ can see that, for many species, the absence of vegetation has a negative
 effect on `psi` (on its link scale).
 
 ``` r
+
 post_summary_gamma
 ```
 
 ``` r
+
 #>                    mean        sd       2.5%          25%         50%         75%        97.5%      Rhat n.eff overlap0       f
 #> (Omitted the beginning)
 #> gamma[1,2]  -0.68135951 0.4102181 -1.4106885 -0.964385346 -0.71198673 -0.41908665  0.197784615 1.0031831   720        1 0.93875
@@ -465,10 +487,12 @@ that `Mu[4]` is the community-level effect of
 `riverbankwithout_vegetation`).
 
 ``` r
+
 get_post_summary(fit1, "Mu")
 ```
 
 ``` r
+
 #>              mean        sd       2.5%        25%         50%        75%
 #> Mu[1] -1.18914419 0.1466486 -1.4845230 -1.2872349 -1.18205680 -1.0888031
 #> Mu[2]  0.94327206 0.1945952  0.5640255  0.8102745  0.94803155  1.0691758
@@ -494,11 +518,13 @@ function. We extract the posterior sample of `psi` from `fit1` as an
 example.
 
 ``` r
+
 post_sample_psi <- get_post_samples(fit1, "psi")
 dim(post_sample_psi)
 ```
 
 ``` r
+
 #> [1] 4000   50   50
 ```
 
@@ -507,10 +533,12 @@ containing the posterior sample of `psi`. Information on the dimensions
 of the extracted sample is provided in the attributes.
 
 ``` r
+
 attributes(post_sample_psi)
 ```
 
 ``` r
+
 #> $dim
 #> [1] 4000   50   50
 #>
@@ -586,10 +614,12 @@ and the third to sites. The labels for species and sites indicate that
 *Abbottina rivularis* at site 1.
 
 ``` r
+
 post_sample_psi[, 1, 1]
 ```
 
 ``` r
+
 #>  [1] 0.6673664 0.7505735 0.6416083 0.7011978 0.5935338 0.6087940 0.6159829
 #>  [8] 0.7758206 0.6710466 0.7423708 0.6244308 0.6237291 0.6344345 0.6715390
 #> [15] 0.6255393 0.7306071 0.6781538 0.7391794 0.6678208 0.6715868 0.7582302
@@ -622,19 +652,23 @@ of the posterior median and upper and lower limits of the 95% credible
 interval for `psi` of the 50 species and 50 sites.
 
 ``` r
+
 predict_psi <- predict(fit1, parameter = "psi", type = "quantiles")
 dim(predict_psi)
 ```
 
 ``` r
+
 #> [1]  3 50 50
 ```
 
 ``` r
+
 attributes(predict_psi)
 ```
 
 ``` r
+
 #> $dim
 #> [1]  3 50 50
 #>
@@ -736,6 +770,7 @@ stores the same data as `fish` in the list format (see
 for documentation).
 
 ``` r
+
 new_y <- array(1, dim = c(50, 2, 1))
 new_riverbank <- factor(levels(fish_raw$riverbank))
 dimnames(new_y)[[1]] <- dimnames(fish_raw$y)[[1]]
@@ -757,10 +792,12 @@ demonstration purposes) as a site with vegetation (`with_vegetation`)
 and the second site as a site without vegetation (`without_vegetation`).
 
 ``` r
+
 summary(newdata)
 ```
 
 ``` r
+
 #> Sequence read counts:
 #>  Number of species, I = 50
 #>  Number of sites, J = 2
@@ -790,10 +827,12 @@ covariate values contained in the `newdata`. The following will provide
 a prediction of `psi` for each of the sites with and without vegetation.
 
 ``` r
+
 predict(fit1, newdata = newdata, parameter = "psi", type = "quantiles")
 ```
 
 ``` r
+
 #> , , 1
 #>
 #>            [,1]      [,2]      [,3]       [,4]       [,5]       [,6]      [,7]
@@ -943,6 +982,7 @@ predictive check approach. The Bayesian p-value may take extreme values
 (e.g., `p < 0.05` or `p > 0.95`) when the model was poorly fitted.
 
 ``` r
+
 gof_result <- gof(fit1, cores = 4)
 ```
 
@@ -955,10 +995,12 @@ default Freeman-Tukey statistics).
 Enter the name of the resulting object to summarize the results.
 
 ``` r
+
 gof_result
 ```
 
 ``` r
+
 #> Posterior predictive check for an occumbFit object:
 #>  Statistics: Freeman-Tukey
 #>  p-value:    0.2005
@@ -974,6 +1016,7 @@ can be used to (re)draw a scatter plot of the fit statistics for the
 resulting object.
 
 ``` r
+
 plot(gof_result)
 ```
 
@@ -1017,6 +1060,7 @@ when the number of replicates `K` and the sequencing depth `N` take the
 values (1, 2, 3) and (1000, 10000, 100000), respectively.
 
 ``` r
+
 utilL1 <- eval_util_L(expand.grid(K = 1:3, N = c(1E3, 1E4, 1E5)),
   fit1,
   cores = 4
@@ -1025,6 +1069,7 @@ utilL1
 ```
 
 ``` r
+
 #>   K     N  Utility
 #> 1 1 1e+03 13.03225
 #> 2 2 1e+03 16.72177
@@ -1051,6 +1096,7 @@ cost and budget values. This can be applied to
 to identify the optimal study design under the budget constraints.
 
 ``` r
+
 settings <- list_cond_L(
   budget = 875 * 1E3,
   lambda1 = 0.01,
@@ -1062,6 +1108,7 @@ utilL2
 ```
 
 ``` r
+
 #>   budget lambda1 lambda2 K          N  Utility
 #> 1 875000    0.01    5000 1 1250000.00 15.45671
 #> 2 875000    0.01    5000 2  375000.00 18.37862
@@ -1088,6 +1135,7 @@ may return a large list of possible settings, one may want to obtain a
 manually restricted list using its `J` and/or `K` arguments.
 
 ``` r
+
 utilR1 <- eval_util_R(expand.grid(J = 1:3, K = 1:3, N = c(1E3, 1E4, 1E5)),
   fit1,
   cores = 4
@@ -1096,6 +1144,7 @@ utilR1
 ```
 
 ``` r
+
 #> 1  1 1 1e+03 13.06227
 #> 2  2 1 1e+03 18.77537
 #> 3  3 1 1e+03 22.21901
@@ -1126,6 +1175,7 @@ utilR1
 ```
 
 ``` r
+
 settings <- list_cond_R(
   budget = 1125 * 1E3,
   lambda1 = 0.01,
@@ -1139,6 +1189,7 @@ utilR2
 ```
 
 ``` r
+
 #>     budget lambda1 lambda2 lambda3  J K           N  Utility
 #> 1  1125000    0.01    5000    5000  5 1 21500000.00 30.04136
 #> 2  1125000    0.01    5000    5000 10 1 10250000.00 35.64544

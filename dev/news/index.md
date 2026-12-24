@@ -2,20 +2,41 @@
 
 ## occumb (development version)
 
-- Fix timezone specification for snapshot testing
+- Fix an error that could stop
+  [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+  with JAGS 5 (“Non positive definite matrix in call to logdet”). The
+  multivariate normal distribution of species-specific effects in the
+  JAGS model is now expressed as an equivalent product of univariate
+  conditional normal distributions. The model and prior distributions
+  for the JAGS engine are unchanged.
+- Fix a bug in the NIMBLE model where invalid (i.e., non-positive
+  definite) correlation matrices of species-specific effects were not
+  rejected and could be included in the posterior samples. Results
+  obtained with `engine = "NIMBLE"` in occumb 1.3.0 may be affected, not
+  only for `rho` but also for other parameters such as `sigma`;
+  refitting is recommended. Both the JAGS and NIMBLE engines now specify
+  an LKJ(1) prior distribution for the correlation matrix.
+
+### occumb 1.3.0 (2026-04-04)
+
 - Add an option to select the NIMBLE engine in
   [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
-- Fix a bug in `sample_u()`
-- Make predict tests opt-in via environment variable
-- Add a vignette comparing the performance of the two MCMC engine
-  options
-- Set the requirement for the nimble package to v1.4.2 or later
+  (thanks to `hoxo-m`).
+- Add a vignette comparing the performance of the JAGS and NIMBLE
+  engines.
+- Fix a bug in
+  [`eval_util_L()`](https://fukayak.github.io/occumb/dev/reference/eval_util_L.md)
+  and
+  [`eval_util_R()`](https://fukayak.github.io/occumb/dev/reference/eval_util_R.md)
+  that could cause erroneous errors when species detection probabilities
+  are low.
+- Some internal changes for package testing.
 
 ### occumb 1.2.2 (2026/1/9)
 
 - This patch release includes internal changes for the anticipated JAGS
-  5.0.0 release and fixes for math rendering issues in the package
-  vignettes.
+  5.0.0 release (thanks to `martynplummer`) and fixes for math rendering
+  issues in the package vignettes.
 
 ### occumb 1.2.1 (2025/7/16)
 

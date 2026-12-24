@@ -113,9 +113,34 @@ occumb(
 
 - ...:
 
-  Additional arguments passed to
-  [`jags()`](https://kenkellner.com/jagsUI/reference/jags.html)
-  function.
+  Additional arguments passed to the MCMC engine function. When
+  `engine = "JAGS"`, these are passed to
+  [`jags()`](https://kenkellner.com/jagsUI/reference/jags.html). When
+  `engine = "NIMBLE"`, the following arguments are accepted:
+
+  `n.cores`
+
+  :   The number of cores used when `parallel = TRUE`. Defaults to
+      `parallel::detectCores() - 1` (minimum 1), capped at `n.chains`.
+
+  `seed`
+
+  :   Random seed control for MCMC chains. If `TRUE`, chain \\i\\ is
+      seeded with \\i\\. If a single number, chain \\i\\ is seeded with
+      `seed + i - 1`. If a numeric vector of length `n.chains`, each
+      element is used as the seed for the corresponding chain. If
+      `FALSE` or unspecified (default), random seeds are generated
+      automatically.
+
+  `store.data`
+
+  :   Logical; if `TRUE`, store the input data and initial values in the
+      returned object. Defaults to `FALSE`.
+
+  `verbose`
+
+  :   Logical; controls NIMBLE's verbosity. If unspecified (default),
+      NIMBLE's own default settings are used.
 
 ## Value
 
@@ -165,8 +190,10 @@ prior distribution with a mean of 0 and precision (i.e., the inverse of
 the variance) `prior_prec` is specified. For the standard deviation of
 species-specific effects, a uniform prior distribution with a lower
 limit of zero and an upper limit of `prior_ulim` is specified. For the
-correlation coefficient of species-specific effects, a uniform prior
-distribution in the range of \\-\\1 to 1 is specified by default.
+correlation matrix of species-specific effects, an LKJ(1) prior
+distribution (Lewandowski et al. 2009), which is uniform over all valid
+(i.e., positive definite) correlation matrices, is specified for both
+the JAGS and NIMBLE engines.
 
 See [the package
 vignette](https://fukayak.github.io/occumb/articles/model_specification.html)
@@ -192,6 +219,11 @@ Multispecies site occupancy modelling and study design for spatially
 replicated environmental DNA metabarcoding. *Methods in Ecology and
 Evolution* **13**:183–193.
 [doi:10.1111/2041-210X.13732](https://doi.org/10.1111/2041-210X.13732)
+
+D. Lewandowski, D. Kurowicka and H. Joe (2009) Generating random
+correlation matrices based on vines and extended onion method. *Journal
+of Multivariate Analysis* **100**:1989–2001.
+[doi:10.1016/j.jmva.2009.04.008](https://doi.org/10.1016/j.jmva.2009.04.008)
 
 ## Examples
 
@@ -219,9 +251,9 @@ res0 <- occumb(data = data)
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 31
-#>    Total graph size: 133
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 35
+#>    Total graph size: 189
 #> 
 #> Initializing model
 #> 
@@ -250,9 +282,9 @@ res1 <- occumb(formula_psi = ~ cov2, data = data)        # Continuous covariate
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 36
-#>    Total graph size: 156
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 42
+#>    Total graph size: 253
 #> 
 #> Initializing model
 #> 
@@ -279,9 +311,9 @@ res2 <- occumb(formula_psi = ~ cov3, data = data)        # Categorical covariate
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 36
-#>    Total graph size: 156
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 42
+#>    Total graph size: 253
 #> 
 #> Initializing model
 #> 
@@ -308,9 +340,9 @@ res3 <- occumb(formula_psi = ~ cov2 * cov3, data = data) # Interaction
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 49
-#>    Total graph size: 190
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 59
+#>    Total graph size: 393
 #> 
 #> Initializing model
 #> 
@@ -339,9 +371,9 @@ res4 <- occumb(formula_phi_shared = ~ cov1, data = data)   # phi
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 32
-#>    Total graph size: 141
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 36
+#>    Total graph size: 197
 #> 
 #> Initializing model
 #> 
@@ -368,9 +400,9 @@ res5 <- occumb(formula_theta_shared = ~ cov1, data = data) # theta
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 32
-#>    Total graph size: 141
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 36
+#>    Total graph size: 197
 #> 
 #> Initializing model
 #> 
@@ -397,9 +429,9 @@ res6 <- occumb(formula_psi_shared = ~ cov1, data = data)   # psi
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 32
-#>    Total graph size: 141
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 36
+#>    Total graph size: 197
 #> 
 #> Initializing model
 #> 
@@ -428,9 +460,9 @@ res7 <- occumb(formula_phi = ~ cov4, data = data)   # phi
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 36
-#>    Total graph size: 170
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 42
+#>    Total graph size: 267
 #> 
 #> Initializing model
 #> 
@@ -457,9 +489,9 @@ res8 <- occumb(formula_theta = ~ cov4, data = data) # theta
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 36
-#>    Total graph size: 174
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 42
+#>    Total graph size: 271
 #> 
 #> Initializing model
 #> 
@@ -488,9 +520,9 @@ res9 <- occumb(data = data, prior_prec = 1E-2, prior_ulim = 1E2,
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 31
-#>    Total graph size: 133
+#>    Fully observed stochastic nodes: 4
+#>    Unobserved stochastic nodes: 35
+#>    Total graph size: 189
 #> 
 #> Initializing model
 #> 
