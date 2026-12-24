@@ -16,11 +16,16 @@ llmulti <- function(y, N, pi) {
   stats::dmultinom(y, N, pi, log = TRUE)
 }
 
-# Running a function with a specified seed (used for unit testing)
+# Run without advancing the caller's random number stream.
 with_seed <- function(seed, code) {
-  code <- substitute(code)
-  orig.seed <- .Random.seed
-  on.exit(.Random.seed <<- orig.seed)
+  orig.seed <- get0(".Random.seed", envir = globalenv(), inherits = FALSE)
+  on.exit({
+    if (is.null(orig.seed)) {
+      rm(list = ".Random.seed", envir = globalenv())
+    } else {
+      assign(".Random.seed", orig.seed, envir = globalenv())
+    }
+  })
   set.seed(seed)
-  eval.parent(code)
+  force(code)
 }

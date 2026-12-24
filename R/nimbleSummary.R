@@ -166,15 +166,16 @@ get_posterior_array <- function(parameter, samples) {
     col_inds <- which_params(parameter, param_names(samples))
     posterior_raw <- do.call(rbind, samples[, col_inds, drop = FALSE])
 
-    #If parameter is scalar, return it now
-    if (ncol(posterior_raw) == 1) {
+    # pi is always indexed by species, site and replicate, even for 1 x 1 x 1.
+    if (ncol(posterior_raw) == 1 && !startsWith(colnames(posterior_raw), "pi[")) {
       return(as.vector(posterior_raw))
     }
 
     #If parameter is array, get indices
     ind_raw <- get_inds(parameter, colnames(posterior_raw))
     ndraws <- nrow(posterior_raw)
-    ind_array <- cbind(1:ndraws, ind_raw[rep(seq_len(nrow(ind_raw)), each = ndraws), ])
+    ind_array <- cbind(seq_len(ndraws),
+                       ind_raw[rep(seq_len(nrow(ind_raw)), each = ndraws), , drop = FALSE])
 
     #Create, fill, return output object
     fill_array(as.vector(posterior_raw), ind_array)
@@ -204,11 +205,11 @@ get_stat_array <- function(parameter, stat, model_summary) {
     row_ind <- which_params(parameter, rownames(model_summary))
     stat_vector <- model_summary[row_ind, stat]
 
-    #If parameter is scalar, return it now
-    if (length(stat_vector) == 1) return(stat_vector)
+    labels <- rownames(model_summary)[row_ind]
+    if (length(stat_vector) == 1 && !startsWith(labels, "pi[")) return(stat_vector)
 
     #If parameter is array, get indices
-    ind_array <- get_inds(parameter, names(stat_vector))
+    ind_array <- get_inds(parameter, labels)
 
     #Create, fill, return output object
     fill_array(stat_vector, ind_array)

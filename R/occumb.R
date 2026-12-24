@@ -199,7 +199,7 @@ occumb <- function(formula_phi = ~ 1,
                     formula_psi_shared, prior_prec, prior_ulim)
 
   # Set constants
-  const <- set_const(data)
+  const <- legacy_const(set_const(data))
 
   # Define arguments for the specified model
   margs <- set_modargs(formula_phi,
@@ -345,18 +345,17 @@ set_const <- function(data) {
   K <- dim(y)[3]              # Number of replicates
   N <- apply(y, c(2, 3), sum) # Sequence depth
 
-  for (j in 1:J) {
-    for (k in 1:K) {
-      # Set y to NA and N to 1 when sequence depth is zero
-      if (N[j, k] == 0) {
-        y[, j, k] <- NA
-        N[j, k]   <- 1
-      }
-    }
-  }
+  list(y = y, I = I, J = J, K = K, N = N)
+}
 
-  out <- list(y = y, I = I, J = J, K = K, N = N)
-  out
+# Only the original multinomial models need a missing response at zero depth.
+legacy_const <- function(const) {
+  empty <- const$N == 0
+  if (any(empty)) {
+    const$y[rep(empty, each = const$I)] <- NA
+    const$N[empty] <- 1
+  }
+  const
 }
 
 # Set model-specific arguments
@@ -475,19 +474,27 @@ set_data <- function(const, margs, prior_prec, prior_ulim) {
 }
 
 # Auto-generate the initial value function
-set_inits <- function(const, margs, dat) {
-  eval(parse(text = inits_code(const, margs, dat)))
+set_inits <- function(const, margs, dat, marginal = FALSE) {
+  eval(parse(text = inits_code(const, margs, dat, marginal)))
 }
 
 # Auto-generate codes for the initial value function
-inits_code <- function(const, margs, dat) {
+inits_code <- function(const, margs, dat, marginal = FALSE) {
   out <- c(
            "function() {",
-           "    list(z = matrix(1, const$I, const$J),",
-           "         u = array(1, dim = c(const$I, const$J, const$K)),",
-           "         r = array(stats::rnorm(const$I * const$J * const$K,",
-           "                                mean = 1, sd = 0.1),",
-           "                   dim = c(const$I, const$J, const$K)),")
+           "    list(z = matrix(1, const$I, const$J),")
+  if (marginal && !is.null(dat$u)) {
+    # JAGS initializes only the unknown entries of a partially observed node.
+    out <- c(out, "         u = ifelse(is.na(dat$u), 1, NA_real_),")
+  } else {
+    out <- c(out, "         u = array(1, dim = c(const$I, const$J, const$K)),")
+  }
+  if (!marginal) {
+    out <- c(out,
+             "         r = array(stats::rnorm(const$I * const$J * const$K,",
+             "                                mean = 1, sd = 0.1),",
+             "                   dim = c(const$I, const$J, const$K)),")
+  }
 
   if (margs$phi_shared)
     out <- c(out, "         alpha_shared = stats::rnorm(margs$M_phi_shared, sd = 0.1),")

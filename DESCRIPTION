@@ -48,6 +48,7 @@ Collate:
     'fish_raw.R'
     'get_posterior.R'
     'gof.R'
+    'marginal.R'
     'nimbleSummary.R'
     'occumbData.R'
     'occumb.R'
