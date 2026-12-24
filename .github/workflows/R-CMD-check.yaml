@@ -27,36 +27,51 @@ jobs:
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
+      JAGS_PROJECT_URL: https://sourceforge.net/projects/mcmc-jags
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install jags (windows-latest)
+      - name: Install JAGS 5 (Windows)
         if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          curl.exe -L -o wjags.exe --url https://deac-fra.dl.sourceforge.net/project/mcmc-jags/JAGS/4.x/Windows/JAGS-4.3.1.exe
-          wjags.exe /S
-          del wjags.exe
-        shell: cmd
+          $releases = Invoke-RestMethod -Uri "$env:JAGS_PROJECT_URL/best_release.json" -MaximumRetryCount 3
+          $release = $releases.platform_releases.windows
+          $filename = $release.filename
+          if ($filename -cnotmatch '^/JAGS/5\.x/Windows/Rtools[0-9]+/JAGS-5\.[0-9]+\.[0-9]+\.exe$') {
+            throw "Unexpected JAGS release for Windows: $filename"
+          }
 
-      - name: Install JAGS for macOS
-        if: matrix.config.os == 'macos-latest'
+          Write-Host "Installing $filename"
+          $installer = Join-Path $env:RUNNER_TEMP 'wjags.exe'
+          curl.exe -fsSL --retry 3 --proto '=https' -o $installer "$env:JAGS_PROJECT_URL/files$filename/download"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ((Get-FileHash -Path $installer -Algorithm SHA256).Hash -ne $release.sha256sum) {
+            throw "SHA-256 mismatch for $filename"
+          }
+          $process = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { exit $process.ExitCode }
+
+      - name: Install JAGS 5 (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
         run: |
-          set -e
-          if [[ "$(uname -m)" == "arm64" ]]; then
-            echo "Detected macOS-arm64 (Apple Silicon). Installing JAGS using .pkg file."
-
-            # Download the .pkg file
-            curl -L -o JAGS-4.3.2.pkg https://sourceforge.net/projects/mcmc-jags/files/JAGS/4.x/Mac%20OS%20X/JAGS-4.3.2.pkg/download
-
-            # Install the package
-            sudo installer -pkg JAGS-4.3.2.pkg -target /
-
-          else
-            echo "Using Homebrew for JAGS installation on macOS Intel."
-            brew update
-            brew install jags
+          set -euo pipefail
+          releases=$(curl -fsSL --retry 3 --proto '=https' "$JAGS_PROJECT_URL/best_release.json")
+          filename=$(jq -er '.platform_releases.mac.filename' <<< "$releases")
+          sha256=$(jq -er '.platform_releases.mac.sha256sum | select(test("^[0-9a-fA-F]{64}$"))' <<< "$releases")
+          if [[ ! "$filename" =~ ^/JAGS/5\.x/macOS/JAGS-5\.[0-9]+\.[0-9]+-universal\.pkg$ ]]; then
+            echo "Unexpected JAGS release for macOS: $filename" >&2
+            exit 1
           fi
+
+          echo "Installing $filename"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 --proto '=https' -o JAGS.pkg "$JAGS_PROJECT_URL/files$filename/download"
+          echo "$sha256  JAGS.pkg" | shasum -a 256 -c -
+          sudo installer -pkg JAGS.pkg -target /
+          echo "/opt/jags/bin" >> "$GITHUB_PATH"
 
       - uses: r-lib/actions/setup-pandoc@v2
 
@@ -65,6 +80,14 @@ jobs:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
           use-public-rspm: true
+
+      - name: Install JAGS 5 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc | sudo tee /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc > /dev/null
+          echo "deb https://cloud.r-project.org/bin/linux/ubuntu $(lsb_release -cs)-cran40/" | sudo tee /etc/apt/sources.list.d/cran-jags.list
+          sudo apt-get update
+          sudo apt-get install -y jags
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:

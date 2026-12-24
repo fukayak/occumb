@@ -23,6 +23,14 @@ jobs:
         with:
           use-public-rspm: true
 
+      - name: Install JAGS 5 (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc | sudo tee /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc > /dev/null
+          echo "deb https://cloud.r-project.org/bin/linux/ubuntu $(lsb_release -cs)-cran40/" | sudo tee /etc/apt/sources.list.d/cran-jags.list
+          sudo apt-get update
+          sudo apt-get install -y jags
+
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::covr, any::xml2
