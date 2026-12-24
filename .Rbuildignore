@@ -1,5 +1,7 @@
 ^LICENSE\.md$
+^\.git$
 ^\.github$
+(^|/)\.claude(/|$)
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
