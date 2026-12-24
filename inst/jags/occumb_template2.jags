@@ -1,7 +1,19 @@
             }
-            sum_ur[j, k] <- ifelse(sum(u[1:I, j, k]) > 0,
-                                   sum(u[1:I, j, k] * r[1:I, j, k]),
-                                   1)
+            # The final entry is the denominator. With no reads, use a
+            # positive shape even if no species is active.
+            n[I+1, j, k] <- N[j, k]
+            a[I+1, j, k] <- inprod(a[1:I, j, k], u[1:I, j, k]) + equals(N[j, k], 0)
+            for (h in 1:(I+1)) {
+                # log((a)_n) from the ratio of Beta(n+1,a) and Beta(1,a)
+                # densities. This avoids subtracting large log-gammas.
+                q[h, j, k] <- 1 / (2 + a[h, j, k])
+                term[h, j, k] <- logdensity.beta(q[h, j, k], n[h, j, k] + 1, a[h, j, k]) -
+                                 logdensity.beta(q[h, j, k], 1, a[h, j, k]) +
+                                 n[h, j, k] * log(2 + a[h, j, k]) + loggam(n[h, j, k] + 1) +
+                                 (log(a[h, j, k]) - log(a[h, j, k] + n[h, j, k]))
+            }
+            LL[j, k] <- logC[j, k] + sum(term[1:I, j, k]) - term[I+1, j, k]
+            dummy[j, k] ~ dloglik(LL[j, k])
         }
     }
 

@@ -74,6 +74,11 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #'  Markov chain Monte Carlo (MCMC) methods are used to
 #'  obtain posterior samples of the parameters and latent variables.
 #'  A set of random initial values is used to perform an MCMC run.
+#'
+#'  Both engines integrate out the latent gamma variable \eqn{r} using a
+#'  Dirichlet-multinomial likelihood. For each saved draw, \eqn{\pi} is
+#'  sampled from its conditional posterior given \eqn{\phi}, \eqn{u} and
+#'  the observed counts.
 #' @param formula_phi A right-hand side formula describing species-specific
 #'        effects of sequence relative dominance (\eqn{\phi}).
 #' @param formula_theta A right-hand side formula describing species-specific
@@ -109,6 +114,8 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #' @param ... Additional arguments passed to the MCMC engine function.
 #'   When \code{engine = "JAGS"}, these are passed to
 #'   \code{\link[jagsUI]{jags}()}.
+#'   DIC is not calculated. If \code{DIC = TRUE} is supplied,
+#'   \code{occumb()} issues a warning and ignores the argument.
 #'   When \code{engine = "NIMBLE"}, the following arguments are accepted:
 #'   \describe{
 #'     \item{\code{n.cores}}{The number of cores used when \code{parallel = TRUE}.
@@ -200,7 +207,6 @@ occumb <- function(formula_phi = ~ 1,
 
   # Set constants
   const <- set_const(data)
-  if (engine == "JAGS") const <- legacy_const(const)
 
   # Define arguments for the specified model
   margs <- set_modargs(formula_phi,
@@ -213,9 +219,10 @@ occumb <- function(formula_phi = ~ 1,
 
   # Set data list
   dat <- set_data(const, margs, prior_prec, prior_ulim)
+  if (engine == "JAGS") dat <- set_data_jags(dat)
 
   # Set initial values
-  inits <- set_inits(const, margs, dat, marginal = engine == "NIMBLE")
+  inits <- set_inits(const, margs, dat)
 
   # Set parameters monitored
   params <- set_params_monitored(margs$phi_shared,
@@ -231,13 +238,14 @@ occumb <- function(formula_phi = ~ 1,
                                 margs$psi_shared), model)
     
     # Run MCMC in JAGS
-    fit <- jagsUI::jags(dat, inits, params, model,
-                        n.chains = n.chains,
-                        n.adapt  = n.adapt,
-                        n.iter   = n.iter,
-                        n.burnin = n.burnin,
-                        n.thin   = n.thin,
-                        parallel = parallel, ...)
+    fit <- run_jags(dat, inits, params, model,
+                    phi_type = margs$phi,
+                    n.chains = n.chains,
+                    n.adapt  = n.adapt,
+                    n.iter   = n.iter,
+                    n.burnin = n.burnin,
+                    n.thin   = n.thin,
+                    parallel = parallel, ...)
   } else { # NIMBLE
     # Write model file
     M_cov <- lapply(margs[c("m_phi", "m_theta", "m_psi")], length)
@@ -348,16 +356,6 @@ set_const <- function(data) {
   N <- apply(y, c(2, 3), sum) # Sequence depth
 
   list(y = y, I = I, J = J, K = K, N = N)
-}
-
-# Only the original multinomial models need a missing response at zero depth.
-legacy_const <- function(const) {
-  empty <- const$N == 0
-  if (any(empty)) {
-    const$y[rep(empty, each = const$I)] <- NA
-    const$N[empty] <- 1
-  }
-  const
 }
 
 # Set model-specific arguments
@@ -476,26 +474,20 @@ set_data <- function(const, margs, prior_prec, prior_ulim) {
 }
 
 # Auto-generate the initial value function
-set_inits <- function(const, margs, dat, marginal = FALSE) {
-  eval(parse(text = inits_code(const, margs, dat, marginal)))
+set_inits <- function(const, margs, dat) {
+  eval(parse(text = inits_code(const, margs, dat)))
 }
 
 # Auto-generate codes for the initial value function
-inits_code <- function(const, margs, dat, marginal = FALSE) {
+inits_code <- function(const, margs, dat) {
   out <- c(
            "function() {",
            "    list(z = matrix(1, const$I, const$J),")
-  if (marginal && !is.null(dat$u)) {
+  if (!is.null(dat$u)) {
     # JAGS initializes only the unknown entries of a partially observed node.
     out <- c(out, "         u = ifelse(is.na(dat$u), 1, NA_real_),")
   } else {
     out <- c(out, "         u = array(1, dim = c(const$I, const$J, const$K)),")
-  }
-  if (!marginal) {
-    out <- c(out,
-             "         r = array(stats::rnorm(const$I * const$J * const$K,",
-             "                                mean = 1, sd = 0.1),",
-             "                   dim = c(const$I, const$J, const$K)),")
   }
 
   if (margs$phi_shared)
@@ -542,28 +534,60 @@ set_params_monitored <- function(phi_shared, theta_shared, psi_shared) {
   params
 }
 
+# Positive reads fix u at one, retaining the Bernoulli likelihood for detection.
+set_data_jags <- function(dat) {
+  dat$u <- observed_u(dat$y)
+  dat$logC <- lgamma(dat$N + 1) - colSums(lgamma(dat$y + 1))
+  dat$dummy <- matrix(0, dat$J, dat$K)
+  dat
+}
+
+run_jags <- function(dat, inits, params, model, phi_type, ...,
+                     DIC = FALSE, codaOnly = FALSE) {
+  if (isTRUE(DIC)) {
+    warning("DIC is not calculated by occumb(). Ignoring DIC = TRUE.",
+            call. = FALSE)
+  }
+  monitors <- marginal_monitors(params)
+  # Defer full statistics until the public samples include pi instead of u.
+  fit <- jagsUI::jags(dat, inits, monitors, model, ..., DIC = FALSE,
+                      codaOnly = monitors)
+  if (!inherits(fit, "jagsUI")) stop("Incomplete JAGS output.", call. = FALSE)
+  # Release the raw draws of u before constructing the public arrays.
+  fit$sims.list <- list()
+  seeds <- sample.int(.Machine$integer.max, length(fit$samples))
+  fit$samples <- restore_pi_samples(fit$samples, dat$y, phi_type, seeds,
+                                    fixed_u = TRUE)
+  output <- process_output(fit$samples, coda_only = codaOnly, DIC = FALSE,
+                           quiet = TRUE)
+  if (is.null(output)) stop("Failed to summarize JAGS samples.", call. = FALSE)
+  fit[names(output)] <- output
+  fit$parameters <- params
+  fit$mcmc.info$end.values <- fit$samples[nrow(fit$samples[[1]]), ]
+  fit
+}
+
 # Auto-generate JAGS model code
 write_jags_model <- function(phi, theta, psi,
-                             phi_shared, theta_shared, psi_shared) {
+                             phi_shared, theta_shared, psi_shared,
+                             use_dloglik = rjags::jags.version() >= "5") {
 
   model <- readLines(system.file("jags",
                                  "occumb_template1.jags",
                                  package = "occumb"))
 
-  if (phi == "i")
-    model <- c(model,
-               "                r[i, j, k] ~ dgamma(phi[i], 1)")
-  if (phi == "ij")
-    model <- c(model,
-               "                r[i, j, k] ~ dgamma(phi[i, j], 1)")
-  if (phi == "ijk")
-    model <- c(model,
-               "                r[i, j, k] ~ dgamma(phi[i, j, k], 1)")
+  phi_node <- switch(as.character(phi), i = "phi[i]", ij = "phi[i, j]",
+                     ijk = "phi[i, j, k]")
+  model <- c(model, sprintf("                a[i, j, k] <- %s", phi_node))
 
   model <- c(model,
              readLines(system.file("jags",
                                    "occumb_template2.jags",
                                    package = "occumb")))
+  if (!use_dloglik) {
+    # For a zero observation the Poisson log likelihood is LL minus one.
+    model <- sub("dloglik(LL[j, k])", "dpois(1 - LL[j, k])", model, fixed = TRUE)
+  }
 
   if (theta == "i")
     model <- c(model,

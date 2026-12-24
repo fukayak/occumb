@@ -23,10 +23,9 @@ test_that("Marginal initial states and monitors match the observation scheme", {
   dat <- set_data(const, margs, 0.1, 5)
   expect_identical(dat$y, y)
   expect_equal(dat$N, matrix(c(2, 0, 4, 4), 2))
-  expect_true("r" %in% names(set_inits(const, margs, dat)()))
   for (fixed in c(FALSE, TRUE)) {
-    if (fixed) dat$u <- observed_u(y)
-    init <- set_inits(const, margs, dat, marginal = TRUE)()
+    if (fixed) dat <- set_data_jags(dat)
+    init <- set_inits(const, margs, dat)()
     expect_false("r" %in% names(init))
     expect_identical(is.na(init$u), fixed & y > 0)
     if (fixed) {

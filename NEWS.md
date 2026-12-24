@@ -2,7 +2,8 @@
 * Fix an error that could stop `occumb()` with JAGS 5 ("Non positive definite matrix in call to logdet"). The multivariate normal distribution of species-specific effects in the JAGS model is now expressed as an equivalent product of univariate conditional normal distributions. The model and prior distributions for the JAGS engine are unchanged.
 * Fix a bug in the NIMBLE model where invalid (i.e., non-positive definite) correlation matrices of species-specific effects were not rejected and could be included in the posterior samples. Results obtained with `engine = "NIMBLE"` in occumb 1.3.0 may be affected, not only for `rho` but also for other parameters such as `sigma`; refitting is recommended. Both the JAGS and NIMBLE engines now specify an LKJ(1) prior distribution for the correlation matrix.
 * Add shared helpers for marginalizing r and reconstructing pi.
-* Integrate out the latent gamma variables in the NIMBLE observation model using a Dirichlet-multinomial likelihood. Draw `pi` from its conditional posterior for each saved MCMC sample.
+* Integrate out the latent gamma variables in both the JAGS and NIMBLE observation models using a Dirichlet-multinomial likelihood. Draw `pi` from its conditional posterior for each saved MCMC sample.
+* Discontinue DIC for new JAGS fits. `DIC = TRUE` issues a warning and is ignored.
 
 ## occumb 1.3.0 (2026-04-04)
 * Add an option to select the NIMBLE engine in `occumb()` (thanks to `hoxo-m`).

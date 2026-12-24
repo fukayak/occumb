@@ -82,14 +82,10 @@ test_that("sims.list has the same parameters with consistent dimensions", {
   names_jags   <- names(fit_jags@fit$sims.list)
   names_nimble <- names(fit_nimble@fit$sims.list)
 
-  # NIMBLE does not include "deviance" in sims.list
-  names_jags_no_deviance <- setdiff(names_jags, "deviance")
-
-  # Same set of parameter names (order-independent, excluding deviance)
-  expect_setequal(names_jags_no_deviance, names_nimble)
+  expect_setequal(names_jags, names_nimble)
 
   # Each parameter has the same array shape (excluding the samples dimension)
-  for (param in names_jags_no_deviance) {
+  for (param in names_jags) {
     dim_jags   <- dim(fit_jags@fit$sims.list[[param]])
     dim_nimble <- dim(fit_nimble@fit$sims.list[[param]])
     if (!is.null(dim_jags) && length(dim_jags) > 1) {
@@ -111,9 +107,7 @@ test_that("summary matrix has consistent structure", {
   expect_identical(colnames(fit_jags@fit$summary), expected_cols)
   expect_identical(colnames(fit_nimble@fit$summary), expected_cols)
 
-  # NIMBLE does not include "deviance" in summary
-  rownames_jags_no_deviance <- setdiff(rownames(fit_jags@fit$summary), "deviance")
-  expect_setequal(rownames_jags_no_deviance,
+  expect_setequal(rownames(fit_jags@fit$summary),
                   rownames(fit_nimble@fit$summary))
 })
 
@@ -131,9 +125,7 @@ test_that("mcmc.info has required fields for NIMBLE", {
 ## Group 6: $parameters, $parallel, $run.date, $samples -----------------------
 test_that("Auxiliary fit elements are consistent", {
   expect_true(is.character(fit_nimble@fit$parameters))
-  # NIMBLE does not include "deviance" in parameters
-  expect_setequal(setdiff(fit_jags@fit$parameters, "deviance"),
-                  fit_nimble@fit$parameters)
+  expect_setequal(fit_jags@fit$parameters, fit_nimble@fit$parameters)
 
   expect_true(is.logical(fit_nimble@fit$parallel))
 
@@ -204,10 +196,9 @@ test_that("Covariate model produces consistent structure", {
   expect_true("gamma_shared" %in% names(fit_jags_cov@fit$sims.list))
   expect_true("gamma_shared" %in% names(fit_nimble_cov@fit$sims.list))
 
-  # NIMBLE does not include "deviance" in sims.list or summary
-  expect_setequal(setdiff(names(fit_jags_cov@fit$sims.list), "deviance"),
+  expect_setequal(names(fit_jags_cov@fit$sims.list),
                   names(fit_nimble_cov@fit$sims.list))
-  expect_setequal(setdiff(rownames(fit_jags_cov@fit$summary), "deviance"),
+  expect_setequal(rownames(fit_jags_cov@fit$summary),
                   rownames(fit_nimble_cov@fit$summary))
 })
 

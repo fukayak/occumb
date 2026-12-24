@@ -90,17 +90,18 @@ test_that("Checks for priors work", {
 })
 
 ### Tests for set_const() ------------------------------------------------------
-test_that("Zero depth is retained except for the original multinomial model", {
+test_that("Zero depth is retained for both observation models", {
   y         <- array(1:8, dim = rep(2, 3))
   y[, 1, 1] <- 0
   y[, 2, 2] <- 0
   result    <- set_const(occumbData(y = y))
   expect_identical(result$y, y)
   expect_equal(result$N, matrix(c(0, 7, 11, 0), 2))
-  old <- legacy_const(result)
-  expect_identical(as.vector(old$y), c(NA_real_, NA, 3:6, NA, NA))
-  expect_equal(old$N, matrix(c(1, 7, 11, 1), 2))
-  expect_identical(result$y, y)
+  dat <- set_data_jags(result)
+  expect_identical(dat$y, y)
+  expect_identical(dat$N, result$N)
+  expect_identical(dat$dummy, matrix(0, 2, 2))
+  expect_equal(dat$logC, matrix(c(0, log(choose(7, 3)), log(choose(11, 5)), 0), 2))
 })
 
 ### Test cases for set_data/inits_code/set_params_monitored/write_jags_model ---
@@ -205,10 +206,7 @@ test_that("Code for initial value function is correct for 144 available models",
 
     ans <- c("function() {",
              "    list(z = matrix(1, const$I, const$J),",
-             "         u = array(1, dim = c(const$I, const$J, const$K)),",
-             "         r = array(stats::rnorm(const$I * const$J * const$K,",
-             "                                mean = 1, sd = 0.1),",
-             "                   dim = c(const$I, const$J, const$K)),")
+             "         u = array(1, dim = c(const$I, const$J, const$K)),")
 
     if (cases$phi_shared[i]) {
       ans <- c(ans, "         alpha_shared = stats::rnorm(margs$M_phi_shared, sd = 0.1),")
@@ -236,10 +234,7 @@ test_that("Code for initial value function is correct for 144 available models",
 
     ans <- c("function() {",
              "    list(z = matrix(1, const$I, const$J),",
-             "         u = array(1, dim = c(const$I, const$J, const$K)),",
-             "         r = array(stats::rnorm(const$I * const$J * const$K,",
-             "                                mean = 1, sd = 0.1),",
-             "                   dim = c(const$I, const$J, const$K)),")
+             "         u = array(1, dim = c(const$I, const$J, const$K)),")
 
     if (cases$phi_shared[i]) {
       ans <- c(ans, "         alpha_shared = stats::rnorm(margs$M_phi_shared, sd = 0.1),")
@@ -302,15 +297,15 @@ test_that("JAGS code is correct for 144 available models", {
 
     if (cases$phi[i] == "i") {
       ans <- c(ans,
-               "                r[i, j, k] ~ dgamma(phi[i], 1)")
+               "                a[i, j, k] <- phi[i]")
     }
     if (cases$phi[i] == "ij") {
       ans <- c(ans,
-               "                r[i, j, k] ~ dgamma(phi[i, j], 1)")
+               "                a[i, j, k] <- phi[i, j]")
     }
     if (cases$phi[i] == "ijk") {
       ans <- c(ans,
-               "                r[i, j, k] ~ dgamma(phi[i, j, k], 1)")
+               "                a[i, j, k] <- phi[i, j, k]")
     }
 
     ans <- c(ans, readLines(system.file("jags",
@@ -481,7 +476,8 @@ test_that("JAGS code is correct for 144 available models", {
                             psi          = cases$psi[i],
                             phi_shared   = cases$phi_shared[i],
                             theta_shared = cases$theta_shared[i],
-                            psi_shared   = cases$psi_shared[i])
+                            psi_shared   = cases$psi_shared[i],
+                            use_dloglik  = TRUE)
     expect_equal(res, ans)
   }
 })

@@ -76,6 +76,8 @@ fitting. Either \code{"JAGS"} (default; via \code{\link[jagsUI]{jags}()}) or
 \item{...}{Additional arguments passed to the MCMC engine function.
 When \code{engine = "JAGS"}, these are passed to
 \code{\link[jagsUI]{jags}()}.
+DIC is not calculated. If \code{DIC = TRUE} is supplied,
+\code{occumb()} issues a warning and ignores the argument.
 When \code{engine = "NIMBLE"}, the following arguments are accepted:
 \describe{
 \item{\code{n.cores}}{The number of cores used when \code{parallel = TRUE}.
@@ -166,6 +168,11 @@ package (when \code{engine = “NIMBLE”}), where
 Markov chain Monte Carlo (MCMC) methods are used to
 obtain posterior samples of the parameters and latent variables.
 A set of random initial values is used to perform an MCMC run.
+
+Both engines integrate out the latent gamma variable \eqn{r} using a
+Dirichlet-multinomial likelihood. For each saved draw, \eqn{\pi} is
+sampled from its conditional posterior given \eqn{\phi}, \eqn{u} and
+the observed counts.
 }
 \section{References}{
 
