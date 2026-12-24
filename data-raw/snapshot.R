@@ -1,6 +1,7 @@
-## code to prepare `snapshot_occumb` object goes here
-setwd("<occumb directory>")
-devtools::load_all()
+# Run from the package root with the development version installed.
+# tests/testthat/fixtures/legacy.rda preserves the pre-marginalization
+# R/sysdata.rda for backward compatibility tests.
+library(occumb)
 
 set.seed(1)
 ### Test data
@@ -24,13 +25,13 @@ internal_fit <- occumb(
   verbose = FALSE
 )
 
-gof_ft <- gof(internal_fit, core = 2, plot = FALSE)
+gof_ft <- gof(internal_fit, plot = FALSE)
 
 internal_fit_nimble <- occumb(
   data = data,
   n.chains = 1, n.burnin = 10, n.thin = 1, n.iter = 20,
-  engine = "NIMBLE"
+  engine = "NIMBLE", seed = 1, verbose = FALSE
 )
 
-usethis::use_data(internal_fit, internal_fit_nimble, gof_ft, 
-                  internal = TRUE, overwrite = TRUE, version = 2)
+save(internal_fit, internal_fit_nimble, gof_ft, file = "R/sysdata.rda",
+     compress = "xz", version = 2)

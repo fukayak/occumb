@@ -28,4 +28,7 @@ test_that("Calculation of multinomial log-likelihood is correct", {
   pi_test <- rep(0.5, 2)
   expect_identical(llmulti(y_test, sum(y_test), pi_test),
                    dmultinom(y_test, sum(y_test), pi_test, log = TRUE))
+  expect_identical(llmulti(c(0, 0), 0, c(0, 0)), 0)
+  expect_identical(llmulti(c(0, 0), 0, pi_test), 0)
+  expect_error(llmulti(c(1, 0), 0, pi_test))
 })

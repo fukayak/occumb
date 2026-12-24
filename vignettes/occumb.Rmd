@@ -164,7 +164,7 @@ summary(fit1)
 #>  prior_ulim:           10000
 #>
 #> Saved parameters:
-#>  Mu sigma rho alpha beta gamma alpha_shared phi theta psi z pi deviance
+#>  Mu sigma rho alpha beta gamma alpha_shared phi theta psi z pi
 #>
 #> MCMC ran in parallel for 43.593 minutes at time 2023-09-11 20:16:31.787026:
 #>  For each of 4 chains:
@@ -223,9 +223,6 @@ summary(fit1)
 #>   Number of parameters: 7500
 #>   Rhat:  1 (min), 1.078 (median), 1.102 (mean), 1.294 (max), 30 (Number of NAs)
 #>   n.eff: 1 (min), 1 (median), 1009.1 (mean), 4000 (max)
-#>  deviance:
-#>   Rhat:  1.001
-#>   n.eff: 1332
 ```
 
 Convergence of the MCMC algorithm is determined based on the `Rhat` value, which becomes 1 when the chains are converged. Customarily, `Rhat` values of less than 1.1 will be required for the parameters of interest. Overall, the `fit1` model is not very far from convergent, but the convergence of `phi` and `alpha`, the parameters related to the relative dominance of species sequence reads, is not good (i.e., high values of `Rhat`); hence, longer MCMC runs will be required for a formal inference.

@@ -507,13 +507,8 @@ set_const_nimble <- function(const, data) {
 
 make_rho_index <- function(M) {
   index <- matrix(0L, M, M)
-  ind <- 1L
-  for (m1 in 1:(M - 1)) {
-    for (m2 in (m1 + 1):M) {
-      index[m1, m2] <- ind
-      ind <- ind + 1L
-    }
-  }
+  # Match the column order of the upper triangle in JAGS and R arrays.
+  index[upper.tri(index)] <- seq_len(choose(M, 2))
   index
 }
 

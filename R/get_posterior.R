@@ -216,16 +216,11 @@ check_args_get_posterior <- function(fit, parameter) {
       }
       if (length(attributes(x)$dimension) == 2) {
         if (attributes(x)$parameter == "rho") {
-          idx1 <- unlist(
-            sapply(seq_along(attributes(x)$label[[1]]), seq)
-          )
-          idx2 <- unlist(
-            sapply(seq_along(attributes(x)$label[[1]]),
-                   function(n) rep(n + 1, n))
-          )
+          pairs <- sub("^rho\\[(.*)\\]$", "\\1", rownames(x))
+          indices <- do.call(rbind, strsplit(pairs, ",", fixed = TRUE))
           label_df <- data.frame(
-            attributes(x)$label[[1]][idx1],
-            attributes(x)$label[[2]][idx2]
+            attributes(x)$label[[1]][as.integer(indices[, 1])],
+            attributes(x)$label[[2]][as.integer(indices[, 2])]
           )
         } else {
           label_df <- expand.grid(get_label(1),

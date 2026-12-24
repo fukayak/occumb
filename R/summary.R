@@ -36,7 +36,8 @@ setMethod("summary", signature(object = "occumbFit"),
     cat(" prior_prec:          ", object@occumb_args$prior_prec, "\n")
     cat(" prior_ulim:          ", object@occumb_args$prior_ulim, "\n\n")
 
-    cat(crayon::bold("Saved parameters:\n"), object@fit$parameters, "\n\n")
+    cat(crayon::bold("Saved parameters:\n"), object@fit$parameters)
+    cat("\n\n")
 
     if (!object@fit$parallel) {
       cat(crayon::bold("MCMC ran for "),

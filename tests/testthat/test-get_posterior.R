@@ -62,6 +62,19 @@ lpar <- c("z", "pi", "phi", "theta", "psi",
           "alpha_shared", "beta_shared", "gamma_shared",
           "Mu", "sigma", "rho")
 
+test_that("rho summary labels follow the indices in older NIMBLE fits", {
+  # Older fits (obtained using version 1.3.0) stored (1,4) before (2,3) in the upper triangle.
+  old <- fit1
+  s <- old@fit$summary
+  rows <- grep("^rho\\[", rownames(s), value = TRUE)
+  old@fit$summary <- s[sort(rows), ]
+  out <- get_post_summary(old, "rho", output_dataframe = TRUE)
+  expect_identical(as.character(out["rho[1,4]", "Effects.1"]), "phi | (Intercept)")
+  expect_identical(as.character(out["rho[1,4]", "Effects.2"]), "phi | cov64")
+  expect_identical(as.character(out["rho[2,3]", "Effects.1"]), "phi | cov62")
+  expect_identical(as.character(out["rho[2,3]", "Effects.2"]), "phi | cov63")
+})
+
 ### Tests for get_post_samples ------------------------------------------------
 test_that("Extracted samples and attributes are correct when proper parameter names are given", {
 

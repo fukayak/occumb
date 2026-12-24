@@ -13,6 +13,7 @@ assert_occumbFit <- function(fit) {
 
 # Multinomial log-likelihood
 llmulti <- function(y, N, pi) {
+  if (N == 0 && all(y == 0)) return(0)
   stats::dmultinom(y, N, pi, log = TRUE)
 }
 

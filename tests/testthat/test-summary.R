@@ -34,3 +34,19 @@ test_that("summary() has known output for occumbFit (engine = NIMBLE)", {
     summary(occumb:::internal_fit_nimble)
   )
 })
+
+test_that("saved fits retain their original deviance and DIC output", {
+  legacy <- new.env()
+  load(test_path("fixtures", "legacy.rda"), envir = legacy)
+  old <- legacy$internal_fit
+  expect_true(old@fit$calc.DIC)
+  expect_output(show(old), "pD = .* and DIC = ")
+  expect_output(summary(old), "deviance:")
+  expect_output(summary(legacy$internal_fit_nimble), "Saved parameters")
+  for (obj in list(old, legacy$internal_fit_nimble)) {
+    p <- get_post_samples(obj, "pi")
+    expect_equal(as.vector(get_post_summary(obj, "pi")[, "mean"]),
+                 as.vector(apply(p, 2:4, mean)))
+    expect_no_error(gof(obj, stats = "deviance", plot = FALSE))
+  }
+})

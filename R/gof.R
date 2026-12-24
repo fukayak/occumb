@@ -28,6 +28,9 @@ setClass("occumbGof",
 #'  and \eqn{\log \textrm{Multinomial}(\boldsymbol{y}_{jk} \mid \boldsymbol{\pi}_{jk})}{log(Multinomial(y[, j, k] | pi[, j, k]))}
 #'  is the multinomial log-likelihood of the sequence read counts in replicate
 #'  \eqn{k}{k} of site \eqn{j}{j} conditional on their cell probabilities.
+#'  For each posterior draw, the observed and replicated counts are evaluated
+#'  using the same saved probabilities. Replicates with zero total reads
+#'  contribute zero to all three statistics.
 #'
 #'  The Bayesian \eqn{p}-value is estimated as the probability that the value of
 #'  the discrepancy statistics of the replicated dataset is more extreme than that
@@ -232,9 +235,11 @@ get_y_rep <- function(m, y, N, pi) {
 get_stats <- function(m, stats, y, N, pi) {
   J <- dim(y)[2]
   K <- dim(y)[3]
-  stats_m <- matrix(nrow = J, ncol = K)
+  stats_m <- matrix(0, nrow = J, ncol = K)
   for (j in seq_len(J)) {
     for (k in seq_len(K)) {
+      # A missing replicate may have no active species and hence all-zero pi.
+      if (N[j, k] == 0) next
       if (stats == "Freeman_Tukey") {
         stats_m[j, k]  <- Freeman_Tukey(y[, j, k], N[j, k], pi[m, , j, k])
       }

@@ -51,9 +51,9 @@
        prior_ulim:           10000 
       
       Saved parameters:
-       Mu sigma rho alpha beta gamma phi theta psi z pi deviance 
+       Mu sigma rho alpha beta gamma phi theta psi z pi
       
-      MCMC ran for 0.001 minutes at time 2024-10-22 05:00:01.027647:
+      MCMC ran for 0 minutes at time 2026-12-24 13:23:49.15602:
        For each of 1 chains:
         Adaptation:            100 iterations (sufficient)
         Burn-in:               10 iterations
@@ -106,9 +106,6 @@
         Number of parameters: 8 
         Rhat:  (not available) 
         n.eff: (not available) 
-       deviance: 
-        Rhat:  (not available) 
-        n.eff: (not available) 
       
       **WARNING** Set n.chains > 1 to monitor Rhat and n.eff values. 
 
@@ -138,13 +135,13 @@
        prior_ulim:           10000 
       
       Saved parameters:
-       Mu sigma rho alpha beta gamma phi theta psi z pi 
+       Mu sigma rho alpha beta gamma phi theta psi z pi
       
-      MCMC ran for 0.66 minutes at time 2026-03-05 17:20:25.946704:
+      MCMC ran for 1.902 minutes at time 2026-12-24 13:23:50.005409:
        For each of 1 chains:
         Burn-in:               10 iterations
         Thin rate:             1 iterations
-        Total chain length:    10 iterations
+        Total chain length:    20 iterations
         Posterior sample size: 10 draws
       
       Summary of posterior samples: 

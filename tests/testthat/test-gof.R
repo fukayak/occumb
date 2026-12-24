@@ -1,4 +1,5 @@
 ### Test data ------------------------------------------------------------------
+set.seed(273)
 I <- 2
 J <- 2
 K <- 2
@@ -94,5 +95,16 @@ test_that("get_y_rep() works with unbalanced data", {
 })
 
 test_that("gof() works with unbalanced data", {
-  expect_no_error(gof(fit_unbalanced, plot = FALSE))
+  expect_gof_draws(fit)
+  expect_gof_draws(fit_unbalanced)
+})
+
+test_that("Missing replicates with no captured species contribute zero", {
+  y <- array(0, c(2, 1, 1))
+  N <- matrix(0, 1, 1)
+  p <- array(0, c(1, dim(y)))
+  expect_identical(get_y_rep(1, y, N, p), y)
+  for (stat in c("Freeman_Tukey", "deviance", "chi_squared")) {
+    expect_identical(get_stats(1, stat, y, N, p), 0)
+  }
 })

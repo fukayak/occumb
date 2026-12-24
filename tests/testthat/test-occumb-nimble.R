@@ -397,11 +397,12 @@ test_that("pad_dummy_value leaves length-2+ vector unchanged", {
 })
 
 test_that("make_rho_index produces correct upper-triangular index matrix", {
-  idx <- occumb:::make_rho_index(3)
-  expected <- matrix(c(0L, 0L, 0L,
-                       1L, 0L, 0L,
-                       2L, 3L, 0L), nrow = 3, ncol = 3)
-  expect_equal(idx, expected)
+  idx <- occumb:::make_rho_index(4)
+  expected <- matrix(c(0L, 0L, 0L, 0L,
+                       1L, 0L, 0L, 0L,
+                       2L, 3L, 0L, 0L,
+                       4L, 5L, 6L, 0L), nrow = 4)
+  expect_identical(idx, expected)
 })
 
 ## set_const_nimble() ----------------------------------------------------------

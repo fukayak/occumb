@@ -56,6 +56,9 @@ value of the sequence read counts conditional on their cell probabilities,
 and \eqn{\log \textrm{Multinomial}(\boldsymbol{y}_{jk} \mid \boldsymbol{\pi}_{jk})}{log(Multinomial(y[, j, k] | pi[, j, k]))}
 is the multinomial log-likelihood of the sequence read counts in replicate
 \eqn{k}{k} of site \eqn{j}{j} conditional on their cell probabilities.
+For each posterior draw, the observed and replicated counts are evaluated
+using the same saved probabilities. Replicates with zero total reads
+contribute zero to all three statistics.
 
 The Bayesian \eqn{p}-value is estimated as the probability that the value of
 the discrepancy statistics of the replicated dataset is more extreme than that

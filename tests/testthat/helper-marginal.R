@@ -77,3 +77,36 @@ pi_moments <- function(draw, n = 50000L) {
   rbind(check(c(3, 0, 2), c(1, 0.25, 3), c(1, 1, 1)),
         check(c(0, 0, 0), c(0.1, 1, 0.5), c(1, 0, 1)))
 }
+
+# Check both sides of the posterior predictive comparison draw by draw.
+# Replay the same multinomial draws and evaluate the log mass directly.
+expect_gof_draws <- function(fit) {
+  y <- fit@data@y
+  p <- get_post_samples(fit, "pi")
+  deviance <- function(counts, prob) {
+    pos <- counts > 0
+    -2 * (lfactorial(sum(counts)) - sum(lfactorial(counts)) +
+            sum(counts[pos] * log(prob[pos])))
+  }
+  set.seed(631)
+  ref <- vapply(seq_len(dim(p)[1]), function(m) {
+    obs <- sim <- 0
+    for (j in seq_len(dim(y)[2])) for (k in seq_len(dim(y)[3])) {
+      x <- y[, j, k]
+      if (sum(x) == 0) next
+      prob <- p[m, , j, k]
+      obs <- obs + deviance(x, prob)
+      sim <- sim + deviance(rmultinom(1, sum(x), prob), prob)
+    }
+    c(obs, sim)
+  }, numeric(2))
+  set.seed(631)
+  out <- gof(fit, stats = "deviance", plot = FALSE)
+  expect_equal(out@stats_obs, ref[1, ], tolerance = 1e-10)
+  expect_equal(out@stats_rep, ref[2, ], tolerance = 1e-10)
+  for (stat in c("Freeman_Tukey", "chi_squared")) {
+    out <- gof(fit, stats = stat, plot = FALSE)
+    expect_true(all(is.finite(c(out@stats_obs, out@stats_rep, out@p_value))))
+  }
+  expect_identical(get_post_samples(fit, "pi"), p)
+}

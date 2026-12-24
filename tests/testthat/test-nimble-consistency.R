@@ -15,26 +15,35 @@ y <- array(sample.int(I * J * K), dim = c(I, J, K))
 dimnames(y) <- list(c("sp1", "sp2"), c("s1", "s2"), c("r1", "r2"))
 data_null <- occumbData(y = y)
 
-mcmc_args <- list(n.chains = 2, n.burnin = 10, n.thin = 1, n.iter = 20,
-                  verbose = FALSE)
+mcmc_args <- list(n.chains = 2, n.burnin = 20, n.thin = 2, n.iter = 60,
+                  prior_prec = 1, prior_ulim = 1, verbose = FALSE)
 
 fit_jags <- do.call(occumb, c(list(data = data_null), mcmc_args))
 fit_nimble <- do.call(occumb,
                       c(list(data = data_null, engine = "NIMBLE"), mcmc_args))
 
-# Covariate model fixtures
+# Covariate model with one missing replicate and one undetected species
+y_cov <- y
+y_cov[, 1, 2] <- 0
+y_cov[2, 2, 1] <- 0
 data_cov <- occumbData(
-  y = y,
-  spec_cov = list(cov1 = rnorm(I)),
-  site_cov = list(cov2 = rnorm(J))
+  y = y_cov,
+  spec_cov = list(cov1 = c(-1, 1)),
+  site_cov = list(cov2 = c(-1, 1))
 )
 
-fit_jags_cov <- do.call(occumb,
-  c(list(formula_psi_shared = ~ cov1, formula_theta = ~ cov2,
-         data = data_cov), mcmc_args))
-fit_nimble_cov <- do.call(occumb,
-  c(list(formula_psi_shared = ~ cov1, formula_theta = ~ cov2,
-         data = data_cov, engine = "NIMBLE"), mcmc_args))
+fit_cov <- function(engine, parallel = FALSE) {
+  set.seed(730)
+  args <- c(list(formula_psi_shared = ~ cov1, formula_theta = ~ cov2,
+                 data = data_cov, engine = engine, parallel = parallel),
+            mcmc_args)
+  if (engine == "NIMBLE") args$seed <- 730L
+  if (parallel) args$n.cores <- 2L
+  do.call(occumb, args)
+}
+fit_jags_cov <- fit_cov("JAGS")
+fit_nimble_cov <- fit_cov("NIMBLE")
+fits <- list(fit_jags, fit_nimble, fit_jags_cov, fit_nimble_cov)
 
 null_model_params <- c("z", "pi", "phi", "theta", "psi",
                        "alpha", "beta", "gamma", "Mu", "sigma", "rho")
@@ -138,20 +147,20 @@ test_that("Auxiliary fit elements are consistent", {
 
 ## Group 7: Downstream functions work without error ---------------------------
 test_that("show() works for both engines", {
-  expect_output(show(fit_jags))
-  expect_output(show(fit_nimble))
+  for (obj in fits) {
+    expect_output(show(obj), "pi\\[")
+    expect_false(any(grepl("\\b(DIC|pD|deviance)\\b", capture.output(show(obj)))))
+  }
 })
 
 test_that("summary() works for both engines", {
-  expect_output(summary(fit_jags))
-  expect_output(summary(fit_nimble))
+  for (obj in fits) expect_output(summary(obj), "Saved parameters")
 })
 
 test_that("plot() works for both engines", {
   pdf(nullfile())
   on.exit(dev.off())
-  expect_no_error(plot(fit_jags))
-  expect_no_error(plot(fit_nimble))
+  for (obj in fits) expect_no_error(plot(obj))
 })
 
 test_that("get_post_samples() works for both engines on all parameters", {
@@ -179,16 +188,32 @@ test_that("get_post_summary() works for both engines on all parameters", {
   }
 })
 
-test_that("predict() works for both engines", {
-  for (param in c("phi", "theta", "psi")) {
-    expect_no_error(predict(fit_jags, parameter = param))
-    expect_no_error(predict(fit_nimble, parameter = param))
+test_that("predict() reproduces fitted values for both engines", {
+  for (obj in fits) for (param in c("phi", "theta", "psi")) {
+    pred <- predict(obj, parameter = param, type = "samples")
+    expect_equal(as.vector(pred), as.vector(get_post_samples(obj, param)))
   }
 })
 
-test_that("gof() works for both engines", {
-  expect_no_error(gof(fit_jags, plot = FALSE))
-  expect_no_error(gof(fit_nimble, plot = FALSE))
+test_that("gof() uses saved pi draws for both engines", {
+  for (obj in fits) {
+    expect_gof_draws(obj)
+    draws <- do.call(rbind, obj@fit$samples)
+    p <- draws[, grep("^pi\\[", colnames(draws))]
+    expect_identical(as.vector(get_post_samples(obj, "pi")), as.vector(p))
+    expect_equal(get_post_summary(obj, "pi")[, "mean"], colMeans(p))
+  }
+})
+
+test_that("both engines support local and regional survey design", {
+  set.seed(632)
+  local <- data.frame(K = 2, N = 100)
+  regional <- data.frame(J = 2, local)
+  for (obj in fits) {
+    u <- c(eval_util_L(local, obj)$Utility, eval_util_R(regional, obj)$Utility)
+    expect_length(u, 2)
+    expect_true(all(is.finite(u) & u >= 0 & u <= I))
+  }
 })
 
 ## Group 8: Covariate model consistency ---------------------------------------
@@ -202,17 +227,56 @@ test_that("Covariate model produces consistent structure", {
                   rownames(fit_nimble_cov@fit$summary))
 })
 
-test_that("Downstream functions work on covariate model for both engines", {
-  expect_no_error(get_post_samples(fit_jags_cov, "gamma_shared"))
-  expect_no_error(get_post_samples(fit_nimble_cov, "gamma_shared"))
-
-  for (param in c("phi", "theta", "psi")) {
-    expect_no_error(predict(fit_jags_cov, parameter = param))
-    expect_no_error(predict(fit_nimble_cov, parameter = param))
+test_that("Parallel refits with the same seeds preserve draws and summaries", {
+  for (obj in list(fit_jags_cov, fit_nimble_cov)) {
+    refit <- fit_cov(toupper(obj@engine), parallel = TRUE)
+    expect_true(refit@fit$parallel)
+    expect_equal(refit@fit$mcmc.info$n.thin, 2)
+    for (ch in 1:2) {
+      expect_identical(refit@fit$samples[[ch]], obj@fit$samples[[ch]])
+    }
+    expect_identical(refit@fit$summary, obj@fit$summary)
+    expect_identical(get_post_samples(refit, "pi"), get_post_samples(obj, "pi"))
+    expect_identical(get_post_samples(refit, "gamma_shared"),
+                     get_post_samples(obj, "gamma_shared"))
   }
 })
 
 ## Group 9: Validity of correlation matrices ----------------------------------
+test_that("rho columns, labels and matrices agree for four effects", {
+  labels <- c("rho[1,2]", "rho[1,3]", "rho[2,3]", "rho[1,4]", "rho[2,4]", "rho[3,4]")
+  for (obj in list(fit_jags_cov, fit_nimble_cov)) {
+    draws <- do.call(rbind, obj@fit$samples)
+    expect_identical(grep("^rho\\[", colnames(draws), value = TRUE), labels)
+    rho <- get_post_samples(obj, "rho")
+    s <- get_post_summary(obj, "rho", output_dataframe = TRUE)
+    expect_identical(rownames(s), labels)
+    expect_equal(s$mean, unname(colMeans(draws[, labels])))
+    upper <- upper.tri(diag(4))
+    expect_equal(as.vector(matrix(rho, nrow(draws))[, upper[1:3, ]]),
+                 as.vector(draws[, labels]))
+    for (v in seq_len(nrow(draws))) {
+      r <- diag(4)
+      r[upper] <- draws[v, labels]
+      r[lower.tri(r)] <- t(r)[lower.tri(r)]
+      expect_gt(min(eigen(r, symmetric = TRUE, only.values = TRUE)$values), -1e-8)
+    }
+  }
+})
+
+test_that("single-chain fits with replicate covariates restore pi", {
+  data_repl <- occumbData(y = y_cov,
+                          repl_cov = list(cov3 = matrix(c(-1, 0.5, 1, -0.5), J, K)))
+  for (engine in c("JAGS", "NIMBLE")) {
+    set.seed(731)
+    obj <- occumb(formula_phi = ~ cov3, data = data_repl, engine = engine,
+                  n.chains = 1, n.burnin = 20, n.thin = 2, n.iter = 60,
+                  prior_prec = 1, prior_ulim = 1, verbose = FALSE)
+    expect_identical(dim(get_post_samples(obj, "pi")), c(20L, dim(y_cov)))
+    expect_gof_draws(obj)
+  }
+})
+
 test_that("Posterior samples of rho form positive definite matrices in NIMBLE", {
   M <- 4
   data_repl_cov <- occumbData(
