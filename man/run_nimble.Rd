@@ -11,6 +11,7 @@ run_nimble(
   params,
   model_code_strings,
   model_file,
+  phi_type,
   n.chains,
   n.iter,
   n.burnin,
@@ -34,6 +35,9 @@ converted to \code{nimbleCode}.}
 
 \item{model_file}{A string identifying the model file (kept for compatibility
 with other engines); stored in the returned object.}
+
+\item{phi_type}{Indexing of \code{phi} in the model (\code{i}, \code{ij},
+or \code{ijk}).}
 
 \item{n.chains}{Number of MCMC chains.}
 

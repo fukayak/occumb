@@ -40,13 +40,13 @@ test_that("NIMBLE code is correct", {
     
     if (cases$phi[i] == "i")
       ans <- c(ans,
-               "                r[i, j, k] ~ dgamma(phi[i], 1)")
+               "            y[1:I, j, k] ~ dOccumbDM(phi[1:I], u[1:I, j, k], N[j, k])")
     if (cases$phi[i] == "ij")
       ans <- c(ans,
-               "                r[i, j, k] ~ dgamma(phi[i, j], 1)")
+               "            y[1:I, j, k] ~ dOccumbDM(phi[1:I, j], u[1:I, j, k], N[j, k])")
     if (cases$phi[i] == "ijk")
       ans <- c(ans,
-               "                r[i, j, k] ~ dgamma(phi[i, j, k], 1)")
+               "            y[1:I, j, k] ~ dOccumbDM(phi[1:I, j, k], u[1:I, j, k], N[j, k])")
     
     ans <- c(ans,
              readLines(system.file("nimble",

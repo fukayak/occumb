@@ -49,6 +49,7 @@ Collate:
     'get_posterior.R'
     'gof.R'
     'marginal.R'
+    'nimble_dm.R'
     'nimbleSummary.R'
     'occumbData.R'
     'occumb.R'

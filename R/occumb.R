@@ -199,7 +199,8 @@ occumb <- function(formula_phi = ~ 1,
                     formula_psi_shared, prior_prec, prior_ulim)
 
   # Set constants
-  const <- legacy_const(set_const(data))
+  const <- set_const(data)
+  if (engine == "JAGS") const <- legacy_const(const)
 
   # Define arguments for the specified model
   margs <- set_modargs(formula_phi,
@@ -214,7 +215,7 @@ occumb <- function(formula_phi = ~ 1,
   dat <- set_data(const, margs, prior_prec, prior_ulim)
 
   # Set initial values
-  inits <- set_inits(const, margs, dat)
+  inits <- set_inits(const, margs, dat, marginal = engine == "NIMBLE")
 
   # Set parameters monitored
   params <- set_params_monitored(margs$phi_shared,
@@ -257,6 +258,7 @@ occumb <- function(formula_phi = ~ 1,
 
     # Run MCMC in NIMBLE
     fit <- run_nimble(dat, const, inits, params, model_code, model_file,
+                      phi_type = margs$phi,
                       n.chains = n.chains,
                       n.adapt  = n.adapt,
                       n.iter   = n.iter,

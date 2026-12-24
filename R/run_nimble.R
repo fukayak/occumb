@@ -14,6 +14,8 @@
 #'   converted to \code{nimbleCode}.
 #' @param model_file A string identifying the model file (kept for compatibility
 #'   with other engines); stored in the returned object.
+#' @param phi_type Indexing of \code{phi} in the model (\code{i}, \code{ij},
+#'   or \code{ijk}).
 #' @param n.chains Number of MCMC chains.
 #' @param n.iter Total number of MCMC iterations per chain.
 #' @param n.burnin Number of burn-in iterations.
@@ -37,7 +39,7 @@
 #'
 #' @return \pkg{jagsUI}-style fit object.
 #' @keywords internal
-run_nimble <- function(data, const, inits, params, model_code_strings, model_file,
+run_nimble <- function(data, const, inits, params, model_code_strings, model_file, phi_type,
                        n.chains, n.iter, n.burnin, n.thin, parallel, ...) {
   attach_nimble_package()
 
@@ -71,21 +73,24 @@ run_nimble <- function(data, const, inits, params, model_code_strings, model_fil
 
   # Set initial values
   inits_nimble <- set_inits_nimble(inits, seed, n.chains, M = const_nimble$M)
+  monitors <- marginal_monitors(params)
+  pi_seeds <- nimble_pi_seeds(inits_nimble)
 
   # Run MCMC in NIMBLE
   start_time <- Sys.time()
   if (parallel) {
     fit <- run_nimble_parallel(inits = inits_nimble, code = model_code,
                                const = const_nimble, data = data_nimble,
-                               monitors = params,
+                               monitors = monitors,
                                n.iter, n.burnin, n.thin, n.chains,
                                n.cores = n.cores)
   } else {
     fit <- run_nimble_model(inits = inits_nimble, code = model_code,
                             const = const_nimble, data = data_nimble,
-                            monitors = params,
+                            monitors = monitors,
                             n.iter, n.burnin, n.thin, n.chains)
   }
+  fit <- restore_pi_samples(fit, data$y, phi_type, pi_seeds)
   elapsed_mins <- round(as.numeric(Sys.time() - start_time, units = "mins"),
                         digits = 3)
   nimble::messageIfVerbose("Summarizing MCMC samples...")
@@ -118,6 +123,8 @@ run_nimble_parallel <- function(inits, code, const, data, monitors,
       tryCatch(close(nd$con), error = function(e) NULL)
   }, add = TRUE)
 
+  # Evaluate the worker's own .libPaths closure before loading packages.
+  parallel::clusterCall(cluster, eval, call(".libPaths", .libPaths()), envir = globalenv())
   parallel::clusterEvalQ(cluster, library(nimble))
   results <- parallel::parLapply(cl = cluster, X = inits,
                                  fun = run_nimble_model, code = code,
@@ -125,15 +132,13 @@ run_nimble_parallel <- function(inits, code, const, data, monitors,
                                  monitors = monitors,
                                  n.iter = n.iter, n.burnin = n.burnin,
                                  n.thin = n.thin, n.chains = 1L,
-                                 parallel = TRUE)
-  parallel::stopCluster(cl = cluster)
-
+                                 parallel = TRUE, with_dm = with_nimble_dm)
   results
 }
 
 run_nimble_model <- function(inits, code, const, data, monitors,
                              n.iter, n.burnin, n.thin, n.chains,
-                             parallel = FALSE) {
+                             parallel = FALSE, with_dm = with_nimble_dm) {
   if (parallel) {
     seed  <- inits$.RNG.seed
     inits <- inits[ls(inits)]
@@ -144,29 +149,22 @@ run_nimble_model <- function(inits, code, const, data, monitors,
     inits_model <- inits[[1]]
   }
 
-  model  <- nimble::nimbleModel(code = code, constants = const, data = data,
-                                inits = inits_model, buildDerivs = TRUE)
-  Cmodel <- nimble::compileNimble(model)
-  conf   <- nimble::configureMCMC(Cmodel, monitors = monitors, print = FALSE)
-  conf$replaceSamplers(target = "Mu", type = "barker", silent = TRUE)
-  conf$replaceSamplers(target = "sigma", type = "barker", silent = TRUE)
-  inds_r <- conf$findSamplersOnNodes("r")
-  conf$removeSamplers(ind = inds_r)
-  for (j in seq_len(const$J)) {
-    for (k in seq_len(const$K)) {
-      target <- sprintf("r[, %d, %d]", j, k)
-      conf$addSampler(target = target, type = "barker", silent = TRUE)
-    }
-  }
-  MCMC   <- nimble::buildMCMC(conf)
-  CMCMC  <- nimble::compileNimble(MCMC, project = Cmodel)
-  result <- nimble::runMCMC(CMCMC, niter = n.iter, nburnin = n.burnin,
-                            thin = n.thin, nchains = n.chains, inits = inits,
-                            setSeed = seed)
-  result
+  with_dm({
+    model <- nimble::nimbleModel(code = code, constants = const, data = data,
+                                 inits = inits_model, buildDerivs = TRUE)
+    Cmodel <- nimble::compileNimble(model)
+    conf <- nimble::configureMCMC(Cmodel, monitors = monitors, print = FALSE)
+    conf$replaceSamplers(target = "Mu", type = "barker", silent = TRUE)
+    conf$replaceSamplers(target = "sigma", type = "barker", silent = TRUE)
+    MCMC <- nimble::buildMCMC(conf)
+    CMCMC <- nimble::compileNimble(MCMC, project = Cmodel)
+    nimble::runMCMC(CMCMC, niter = n.iter, nburnin = n.burnin,
+                    thin = n.thin, nchains = n.chains, inits = inits,
+                    setSeed = seed)
+  })
 }
 
-# Auto-generate JAGS model code
+# Auto-generate NIMBLE model code
 write_nimble_model <- function(phi, theta, psi,
                                phi_shared, theta_shared, psi_shared,
                                M_cov_phi, M_cov_phi_shared,
@@ -177,15 +175,10 @@ write_nimble_model <- function(phi, theta, psi,
                                  "occumb_template1.nimble",
                                  package = "occumb"))
 
-  if (phi == "i")
-    model <- c(model,
-               "                r[i, j, k] ~ dgamma(phi[i], 1)")
-  if (phi == "ij")
-    model <- c(model,
-               "                r[i, j, k] ~ dgamma(phi[i, j], 1)")
-  if (phi == "ijk")
-    model <- c(model,
-               "                r[i, j, k] ~ dgamma(phi[i, j, k], 1)")
+  phi_node <- switch(as.character(phi), i = "phi[1:I]", ij = "phi[1:I, j]",
+                     ijk = "phi[1:I, j, k]")
+  model <- c(model, sprintf(
+    "            y[1:I, j, k] ~ dOccumbDM(%s, u[1:I, j, k], N[j, k])", phi_node))
 
   model <- c(model,
              readLines(system.file("nimble",
@@ -569,6 +562,20 @@ set_inits_nimble <- function(inits, seed, n.chains, M) {
   inits_nimble
 }
 
+
+# Use a separate reproducible seed for each chain's post-processing. Also
+# handle duplicated MCMC seeds (allowed, with a warning, by set_inits_nimble).
+nimble_pi_seeds <- function(inits) {
+  seeds <- trunc(vapply(inits, function(x) x$.RNG.seed, numeric(1)))
+  # Shift by half the seed range, then resolve collisions in chain order.
+  out <- (seeds + ceiling(.Machine$integer.max / 2)) %% .Machine$integer.max
+  for (i in seq_along(out)) {
+    while (out[i] %in% c(seeds, out[seq_len(i - 1L)])) {
+      out[i] <- (out[i] + 1) %% .Machine$integer.max
+    }
+  }
+  out
+}
 
 detect_cores_omit_one <- function() {
   # detect cores (may be NA on some systems)

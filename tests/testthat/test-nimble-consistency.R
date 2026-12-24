@@ -39,6 +39,20 @@ fit_nimble_cov <- do.call(occumb,
 null_model_params <- c("z", "pi", "phi", "theta", "psi",
                        "alpha", "beta", "gamma", "Mu", "sigma", "rho")
 
+test_that("NIMBLE restores pi once before summarizing posterior samples", {
+  f <- fit_nimble@fit
+  expect_true(any(grepl("dOccumbDM(", f$model$model_code_strings, fixed = TRUE)))
+  expect_false(any(c("r", "u") %in% names(f$sims.list)))
+  draws <- do.call(rbind, f$samples)
+  cols <- grep("^pi\\[", colnames(draws))
+  p <- get_post_samples(fit_nimble, "pi")
+  expect_identical(as.vector(p), as.vector(draws[, cols]))
+  expect_true(all(p > 0)) # The null fixture has strictly positive counts.
+  expect_equal(as.vector(apply(p, c(1, 3, 4), sum)), rep(1, dim(p)[1] * J * K))
+  expect_equal(as.vector(f$mean$pi), unname(colMeans(draws[, cols])))
+  expect_identical(p, get_post_samples(fit_nimble, "pi"))
+})
+
 ## Group 1: occumbFit slot-level structure ------------------------------------
 test_that("occumbFit slots have correct types for both engines", {
   expect_identical(fit_jags@engine, "jags")
