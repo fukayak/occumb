@@ -90,7 +90,8 @@ run_nimble <- function(data, const, inits, params, model_code_strings, model_fil
                             monitors = monitors,
                             n.iter, n.burnin, n.thin, n.chains)
   }
-  fit <- restore_pi_samples(fit, data$y, phi_type, pi_seeds)
+  fit <- restore_pi_samples(fit, data$y, phi_type, pi_seeds,
+                            cov_phi = data$cov_phi, cov_phi_shared = data$cov_phi_shared)
   elapsed_mins <- round(as.numeric(Sys.time() - start_time, units = "mins"),
                         digits = 3)
   nimble::messageIfVerbose("Summarizing MCMC samples...")

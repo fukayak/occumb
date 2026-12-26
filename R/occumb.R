@@ -565,7 +565,8 @@ run_jags <- function(dat, inits, params, model, phi_type, ...,
   fit$sims.list <- list()
   seeds <- sample.int(.Machine$integer.max, length(fit$samples))
   fit$samples <- restore_pi_samples(fit$samples, dat$y, phi_type, seeds,
-                                    fixed_u = TRUE)
+                                    fixed_u = TRUE, cov_phi = dat$cov_phi,
+                                    cov_phi_shared = dat$cov_phi_shared)
   output <- process_output(fit$samples, coda_only = codaOnly, DIC = FALSE,
                            quiet = TRUE)
   if (is.null(output)) stop("Failed to summarize JAGS samples.", call. = FALSE)
