@@ -62,6 +62,26 @@ lpar <- c("z", "pi", "phi", "theta", "psi",
           "alpha_shared", "beta_shared", "gamma_shared",
           "Mu", "sigma", "rho")
 
+test_that("Missing JAGS draws of pi explain the update limitation and how to refit", {
+  fit <- internal_fit
+  fit@fit$sims.list$pi <- NULL
+
+  expect_error(get_post_samples(fit, "pi"),
+               "Posterior samples of 'pi' are missing.", fixed = TRUE)
+  expect_error(get_post_summary(fit, "pi"),
+               "Updating the underlying jagsUI object with update() is not supported.",
+               fixed = TRUE)
+  expect_error(gof(fit, plot = FALSE),
+               "Please refit the model using occumb().", fixed = TRUE)
+  expect_identical(get_post_samples(fit, "phi"), get_post_samples(internal_fit, "phi"))
+})
+
+test_that("Missing NIMBLE draws of pi retain the usual missing parameter error", {
+  fit <- internal_fit_nimble
+  fit@fit$sims.list$pi <- NULL
+  expect_error(get_post_samples(fit, "pi"), "pi is not included in the fitted model")
+})
+
 test_that("rho summary labels follow the indices in older NIMBLE fits", {
   # Older fits (obtained using version 1.3.0) stored (1,4) before (2,3) in the upper triangle.
   old <- fit1

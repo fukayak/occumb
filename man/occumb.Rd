@@ -173,6 +173,14 @@ Both engines integrate out the latent gamma variable \eqn{r} using a
 Dirichlet-multinomial likelihood. For each saved draw, \eqn{\pi} is
 sampled from its conditional posterior given \eqn{\phi}, \eqn{u} and
 the observed counts.
+
+The \pkg{jagsUI} package provides a \link[jagsUI:update]{method} for the
+\code{\link[stats:update]{stats::update}()} generic function. However,
+updating models fitted with \code{occumb()} is not supported. Applying
+\code{update()} to the underlying \pkg{jagsUI} object bypasses the
+reconstruction of posterior samples of \code{pi} required by
+\code{\link{gof}()}. To obtain additional posterior samples, refit the
+model with \code{occumb()} using a larger value of \code{n.iter}.
 }
 \section{References}{
 

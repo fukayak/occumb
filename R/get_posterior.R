@@ -137,8 +137,14 @@ get_post_summary <- function(
 
 check_args_get_posterior <- function(fit, parameter) {
   assert_occumbFit(fit)
-  if (parameter %!in% names(fit@fit$sims.list))
+  if (parameter %!in% names(fit@fit$sims.list)) {
+    if (parameter == "pi" && fit@engine == "jags") {
+      stop("Posterior samples of 'pi' are missing.\n",
+           "Updating the underlying jagsUI object with update() is not supported.\n",
+           "Please refit the model using occumb().", call. = FALSE)
+    }
     stop(paste(parameter, "is not included in the fitted model\n"))
+  }
 }
 
 .get_post_samples <- function(fit, parameter, output_dataframe) {
