@@ -300,16 +300,6 @@ get_post_pred_link <- function(object, newdata, parameter) {
     return(result)
   }
 
-  formula <-
-    switch(parameter,
-           phi = formula(object@occumb_args$formula_phi),
-           theta = formula(object@occumb_args$formula_theta),
-           psi = formula(object@occumb_args$formula_psi))
-  formula_shared <-
-    switch(parameter,
-           phi = formula(object@occumb_args$formula_phi_shared),
-           theta = formula(object@occumb_args$formula_theta_shared),
-           psi = formula(object@occumb_args$formula_psi_shared))
   effect <-
     switch(parameter,
            phi = "alpha",
@@ -323,8 +313,7 @@ get_post_pred_link <- function(object, newdata, parameter) {
 
   data <- set_data_predict(newdata, object)
   training_data <- if (!is.null(newdata)) object@data
-  list_cov <- set_covariates(data, formula, formula_shared, parameter,
-                             training_data = training_data)
+  list_cov <- get_covariates(object, parameter, data, training_data)
   has_shared_effect <- !is.null(list_cov$cov_shared)
 
   I <- dim(data@y)[1]

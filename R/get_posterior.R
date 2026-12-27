@@ -331,14 +331,8 @@ add_attributes <- function(obj, fit, parameter,
   if (parameter == "gamma_shared")
     return(add_attributes3(obj, margs$cov_psi_shared, type, parameter))
 
-  if (parameter == "Mu")
-    return(add_attributes4(obj, fit, FALSE, type, parameter))
-
-  if (parameter == "sigma")
-    return(add_attributes4(obj, fit, FALSE, type, parameter))
-
-  if (parameter == "rho")
-    return(add_attributes4(obj, fit, TRUE, type, parameter))
+  if (parameter %in% c("Mu", "sigma", "rho"))
+    return(add_attributes4(obj, fit, margs, type, parameter))
 }
 
 add_attributes1 <- function(obj, dimension = c("i", "ij", "ijk"),
@@ -505,17 +499,8 @@ add_attributes3 <- function(obj, covariate, type, parameter) {
   return(obj)
 }
 
-add_attributes4 <- function(obj, fit, is_rho, type, parameter) {
-
-  # Get model arguments
-  margs <- set_modargs(stats::as.formula(fit@occumb_args$formula_phi),
-                       stats::as.formula(fit@occumb_args$formula_theta),
-                       stats::as.formula(fit@occumb_args$formula_psi),
-                       stats::as.formula(fit@occumb_args$formula_phi_shared),
-                       stats::as.formula(fit@occumb_args$formula_theta_shared),
-                       stats::as.formula(fit@occumb_args$formula_psi_shared),
-                       fit@data)
-
+add_attributes4 <- function(obj, fit, margs, type, parameter) {
+  is_rho <- parameter == "rho"
   attr(obj, "parameter") <- parameter
 
   if (type == "samples") {

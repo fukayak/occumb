@@ -326,7 +326,8 @@ occumb <- function(formula_phi = ~ 1,
       prior_prec           = prior_prec,
       prior_ulim           = prior_ulim,
       sigma_prior          = if (use_legacy_priors) "uniform" else "half-normal",
-      sigma_scale          = if (!use_legacy_priors) 1
+      sigma_scale          = if (!use_legacy_priors) 1,
+      contrasts            = margs$contrasts
     )
   )
   
@@ -399,7 +400,8 @@ set_modargs <- function(formula_phi,
                         formula_phi_shared,
                         formula_theta_shared,
                         formula_psi_shared,
-                        data) {
+                        data,
+                        saved_contrasts = NULL) {
 
   check_wrong_terms(data, formula_phi, "phi")
   check_wrong_terms(data, formula_theta, "theta")
@@ -414,7 +416,8 @@ set_modargs <- function(formula_phi,
 
   # phi
   list_covs_phi  <- set_covariates(data, formula_phi,
-                                   formula_phi_shared, "phi")
+                                   formula_phi_shared, "phi",
+                                   saved_contrasts = saved_contrasts$phi)
   cov_phi        <- list_covs_phi$cov
   M_phi          <- list_covs_phi$M
   cov_phi_shared <- list_covs_phi$cov_shared
@@ -423,7 +426,8 @@ set_modargs <- function(formula_phi,
 
   # theta
   list_covs_theta  <- set_covariates(data, formula_theta,
-                                     formula_theta_shared, "theta")
+                                     formula_theta_shared, "theta",
+                                     saved_contrasts = saved_contrasts$theta)
   cov_theta        <- list_covs_theta$cov
   M_theta          <- list_covs_theta$M
   cov_theta_shared <- list_covs_theta$cov_shared
@@ -432,7 +436,8 @@ set_modargs <- function(formula_phi,
 
   # psi
   list_covs_psi  <- set_covariates(data, formula_psi,
-                                   formula_psi_shared, "psi")
+                                   formula_psi_shared, "psi",
+                                   saved_contrasts = saved_contrasts$psi)
   cov_psi        <- list_covs_psi$cov
   M_psi          <- list_covs_psi$M
   cov_psi_shared <- list_covs_psi$cov_shared
@@ -456,7 +461,10 @@ set_modargs <- function(formula_phi,
               cov_psi      = cov_psi,
               m_phi        = m_phi,
               m_theta      = m_theta,
-              m_psi        = m_psi)
+              m_psi        = m_psi,
+              contrasts    = list(phi = list_covs_phi$contrasts,
+                                  theta = list_covs_theta$contrasts,
+                                  psi = list_covs_psi$contrasts))
 
   if (phi_shared) {
     out$M_phi_shared   <- M_phi_shared
@@ -907,12 +915,18 @@ For details on covariate specification in occumb(), see: https://fukayak.github.
   }
 }
 
-build_prediction_matrix <- function(formula, list_cov, training_covariates) {
+build_prediction_matrix <- function(formula, list_cov, training_covariates,
+                                    saved_contrasts = NULL) {
   # The terms from the fitted frame retain the parameters of scale(), poly(), etc.
   training_frame <- stats::model.frame(formula, data = training_covariates)
   training_terms <- stats::terms(training_frame)
   training_levels <- stats::.getXlevels(training_terms, training_frame)
-  training_matrix <- stats::model.matrix(training_terms, data = training_frame)
+
+  # Older fits rely on the training factors and the current contrasts option.
+  if (is.null(saved_contrasts)) {
+    training_matrix <- stats::model.matrix(training_terms, data = training_frame)
+    saved_contrasts <- attr(training_matrix, "contrasts")
+  }
 
   # Resetting levels in model.frame() would otherwise drop these with a warning.
   for (i in seq_along(list_cov)) {
@@ -921,20 +935,22 @@ build_prediction_matrix <- function(formula, list_cov, training_covariates) {
   prediction_frame <- stats::model.frame(training_terms, data = list_cov,
                                           xlev = training_levels)
   stats::model.matrix(training_terms, data = prediction_frame,
-                      contrasts.arg = attr(training_matrix, "contrasts"))
+                      contrasts.arg = saved_contrasts)
 }
 
 set_design_matrix <- function(formula, list_cov, omit_intercept = FALSE,
-                              training_covariates = NULL) {
+                              training_covariates = NULL, saved_contrasts = NULL) {
 
   if (formula == ~ 1) {
     return(invisible())
   } else {
     out <- tryCatch({
       if (is.null(training_covariates)) {
-        stats::model.matrix(formula, data = list_cov)
+        stats::model.matrix(formula, data = list_cov,
+                            contrasts.arg = saved_contrasts)
       } else {
-        build_prediction_matrix(formula, list_cov, training_covariates)
+        build_prediction_matrix(formula, list_cov, training_covariates,
+                                saved_contrasts)
       }
     }, warning = function(w) {
       formula_terms <- attr(stats::terms(formula), "variable")
@@ -961,13 +977,17 @@ set_design_matrix <- function(formula, list_cov, omit_intercept = FALSE,
   }
 
   if (omit_intercept) {
+    # Subsetting the shared design matrix drops its contrasts attribute.
+    matrix_contrasts <- attr(out, "contrasts")
     out <- out[, colnames(out) != "(Intercept)", drop = FALSE]
+    attr(out, "contrasts") <- matrix_contrasts
   }
 
   out
 }
 
-set_covariates <- function(data, formula, formula_shared, param, training_data = NULL) {
+set_covariates <- function(data, formula, formula_shared, param,
+                           training_data = NULL, saved_contrasts = NULL) {
   param <- match.arg(param, c("phi", "theta", "psi"))
   type <- if (param == "psi") {
     set_psi(formula, formula_shared, data)
@@ -984,9 +1004,11 @@ set_covariates <- function(data, formula, formula_shared, param, training_data =
     training_covariates <- if (!is.null(training_data)) {
       get_list_cov(training_data, type, shared)
     }
+    effect_contrasts <- if (shared) saved_contrasts$shared else saved_contrasts$species
     set_design_matrix(formula, get_list_cov(data, type, shared),
                       omit_intercept = shared,
-                      training_covariates = training_covariates)
+                      training_covariates = training_covariates,
+                      saved_contrasts = effect_contrasts)
   }
 
   reshape_matrix <- function(design, dimensions) {
@@ -995,12 +1017,15 @@ set_covariates <- function(data, formula, formula_shared, param, training_data =
     values
   }
 
+  species_contrasts <- shared_contrasts <- NULL
+
   # Species-specific coefficients already carry the species dimension.
   if (formula == ~ 1) {
     cov <- if (type == "i") 1 else array(1, c(dimensions[-1], 1L))
     M <- 1
   } else {
     species_matrix <- build_matrix(formula, shared = FALSE)
+    species_contrasts <- attr(species_matrix, "contrasts")
     cov <- reshape_matrix(species_matrix, dimensions[-1])
     M <- ncol(species_matrix)
   }
@@ -1008,11 +1033,13 @@ set_covariates <- function(data, formula, formula_shared, param, training_data =
   cov_shared <- M_shared <- NULL
   if (formula_shared != ~ 1) {
     shared_matrix <- build_matrix(formula_shared, shared = TRUE)
+    shared_contrasts <- attr(shared_matrix, "contrasts")
     cov_shared <- reshape_matrix(shared_matrix, dimensions)
     M_shared <- ncol(shared_matrix)
   }
 
-  list(cov = cov, M = M, cov_shared = cov_shared, M_shared = M_shared, type = type)
+  list(cov = cov, M = M, cov_shared = cov_shared, M_shared = M_shared, type = type,
+       contrasts = list(species = species_contrasts, shared = shared_contrasts))
 }
 
 get_list_cov <- function(data, type, shared = FALSE) {
@@ -1088,15 +1115,15 @@ get_modargs <- function(occumbFit) {
               stats::as.formula(occumbFit@occumb_args$formula_phi_shared),
               stats::as.formula(occumbFit@occumb_args$formula_theta_shared),
               stats::as.formula(occumbFit@occumb_args$formula_psi_shared),
-              occumbFit@data)
+              occumbFit@data, saved_contrasts = occumbFit@occumb_args$contrasts)
 }
-get_covariates <- function(occumbFit, parameter) {
-  eval(parse(text = sprintf("
-    set_covariates(occumbFit@data,
-                   formula(occumbFit@occumb_args$formula_%s),
-                   formula(occumbFit@occumb_args$formula_%s_shared),
-                   '%s')",
-    parameter, parameter, parameter)
-  ))
+get_covariates <- function(occumbFit, parameter, data = occumbFit@data,
+                           training_data = NULL) {
+  args <- occumbFit@occumb_args
+  set_covariates(data,
+                 stats::as.formula(args[[paste0("formula_", parameter)]]),
+                 stats::as.formula(args[[paste0("formula_", parameter, "_shared")]]),
+                 parameter, training_data = training_data,
+                 saved_contrasts = args$contrasts[[parameter]])
 }
 # -----------------------------------------------------------------------------
