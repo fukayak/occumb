@@ -915,10 +915,34 @@ For details on covariate specification in occumb(), see: https://fukayak.github.
   }
 }
 
-build_prediction_matrix <- function(formula, list_cov, training_covariates,
+stop_invalid_design <- function(formula_name, reason, is_newdata) {
+  if (is_newdata) {
+    source <- "'newdata'"
+    advice <- "Check 'newdata' and repeat the prediction."
+  } else {
+    source <- "the training data"
+    advice <- "Check the formula and training data, then refit the model."
+  }
+  stop(sprintf("Invalid model matrix for %s with %s: %s. %s",
+               formula_name, source, reason, advice), call. = FALSE)
+}
+
+build_model_frame <- function(formula, data, formula_name, xlev = NULL,
+                              is_newdata = FALSE) {
+  # Give missing values from formula evaluation the same context as matrix errors.
+  fail_on_missing <- function(frame) {
+    tryCatch(stats::na.fail(frame), error = function(e) {
+      stop_invalid_design(formula_name, "the formula produced missing values (NA or NaN)",
+                          is_newdata)
+    })
+  }
+  stats::model.frame(formula, data = data, na.action = fail_on_missing, xlev = xlev)
+}
+
+build_prediction_matrix <- function(formula, list_cov, training_covariates, formula_name,
                                     saved_contrasts = NULL) {
   # The terms from the fitted frame retain the parameters of scale(), poly(), etc.
-  training_frame <- stats::model.frame(formula, data = training_covariates)
+  training_frame <- build_model_frame(formula, training_covariates, formula_name)
   training_terms <- stats::terms(training_frame)
   training_levels <- stats::.getXlevels(training_terms, training_frame)
 
@@ -932,13 +956,13 @@ build_prediction_matrix <- function(formula, list_cov, training_covariates,
   for (i in seq_along(list_cov)) {
     if (is.factor(list_cov[[i]])) attr(list_cov[[i]], "contrasts") <- NULL
   }
-  prediction_frame <- stats::model.frame(training_terms, data = list_cov,
-                                          xlev = training_levels)
+  prediction_frame <- build_model_frame(training_terms, list_cov, formula_name,
+                                        xlev = training_levels, is_newdata = TRUE)
   stats::model.matrix(training_terms, data = prediction_frame,
                       contrasts.arg = saved_contrasts)
 }
 
-set_design_matrix <- function(formula, list_cov, omit_intercept = FALSE,
+set_design_matrix <- function(formula, list_cov, formula_name, omit_intercept = FALSE,
                               training_covariates = NULL, saved_contrasts = NULL) {
 
   if (formula == ~ 1) {
@@ -946,10 +970,11 @@ set_design_matrix <- function(formula, list_cov, omit_intercept = FALSE,
   } else {
     out <- tryCatch({
       if (is.null(training_covariates)) {
-        stats::model.matrix(formula, data = list_cov,
+        frame <- build_model_frame(formula, list_cov, formula_name)
+        stats::model.matrix(stats::terms(frame), data = frame,
                             contrasts.arg = saved_contrasts)
       } else {
-        build_prediction_matrix(formula, list_cov, training_covariates,
+        build_prediction_matrix(formula, list_cov, training_covariates, formula_name,
                                 saved_contrasts)
       }
     }, warning = function(w) {
@@ -999,47 +1024,51 @@ set_covariates <- function(data, formula, formula_shared, param,
                        ij = dim(data@y)[1:2],
                        ijk = dim(data@y))
 
+  reshape_matrix <- function(design, dimensions, formula_name) {
+    # array() silently recycles or truncates values if the row count is wrong.
+    expected_rows <- prod(dimensions)
+    if (nrow(design) != expected_rows) {
+      reason <- sprintf("expected %d rows but got %d", expected_rows, nrow(design))
+      stop_invalid_design(formula_name, reason, !is.null(training_data))
+    }
+    if (!all(is.finite(design))) {
+      stop_invalid_design(formula_name, "the matrix contains non-finite values",
+                          !is.null(training_data))
+    }
+    values <- array(design, dim = c(dimensions, ncol(design)))
+    dimnames(values)[[length(dimensions) + 1L]] <- colnames(design)
+    values
+  }
+
   build_matrix <- function(formula, shared) {
     # Expand the training rows exactly as in fitting, including repeated values.
     training_covariates <- if (!is.null(training_data)) {
       get_list_cov(training_data, type, shared)
     }
     effect_contrasts <- if (shared) saved_contrasts$shared else saved_contrasts$species
-    set_design_matrix(formula, get_list_cov(data, type, shared),
-                      omit_intercept = shared,
-                      training_covariates = training_covariates,
-                      saved_contrasts = effect_contrasts)
+    formula_name <- paste0("formula_", param, if (shared) "_shared")
+    design <- set_design_matrix(formula, get_list_cov(data, type, shared), formula_name,
+                                omit_intercept = shared,
+                                training_covariates = training_covariates,
+                                saved_contrasts = effect_contrasts)
+    # Species-specific coefficients already carry the species dimension.
+    shape <- if (shared) dimensions else dimensions[-1]
+    list(cov = reshape_matrix(design, shape, formula_name),
+         M = ncol(design), contrasts = attr(design, "contrasts"))
   }
 
-  reshape_matrix <- function(design, dimensions) {
-    values <- array(design, dim = c(dimensions, ncol(design)))
-    dimnames(values)[[length(dimensions) + 1L]] <- colnames(design)
-    values
-  }
-
-  species_contrasts <- shared_contrasts <- NULL
-
-  # Species-specific coefficients already carry the species dimension.
-  if (formula == ~ 1) {
+  species <- if (formula == ~ 1) {
     cov <- if (type == "i") 1 else array(1, c(dimensions[-1], 1L))
-    M <- 1
+    list(cov = cov, M = 1, contrasts = NULL)
   } else {
-    species_matrix <- build_matrix(formula, shared = FALSE)
-    species_contrasts <- attr(species_matrix, "contrasts")
-    cov <- reshape_matrix(species_matrix, dimensions[-1])
-    M <- ncol(species_matrix)
+    build_matrix(formula, shared = FALSE)
+  }
+  shared <- if (formula_shared != ~ 1) {
+    build_matrix(formula_shared, shared = TRUE)
   }
 
-  cov_shared <- M_shared <- NULL
-  if (formula_shared != ~ 1) {
-    shared_matrix <- build_matrix(formula_shared, shared = TRUE)
-    shared_contrasts <- attr(shared_matrix, "contrasts")
-    cov_shared <- reshape_matrix(shared_matrix, dimensions)
-    M_shared <- ncol(shared_matrix)
-  }
-
-  list(cov = cov, M = M, cov_shared = cov_shared, M_shared = M_shared, type = type,
-       contrasts = list(species = species_contrasts, shared = shared_contrasts))
+  list(cov = species$cov, M = species$M, cov_shared = shared$cov, M_shared = shared$M,
+       type = type, contrasts = list(species = species$contrasts, shared = shared$contrasts))
 }
 
 get_list_cov <- function(data, type, shared = FALSE) {
