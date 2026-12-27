@@ -44,6 +44,16 @@ NULL
 #'  When providing \code{newdata}, it must thus be assumed that the set of
 #'  species contained in \code{newdata} is the same as that of the data being
 #'  fitted.
+#'
+#'  For terms such as \code{scale(x)}, \code{poly(x, 2)}, and
+#'  \code{splines::ns(x, df = 3)}, \code{predict()} uses the centering and
+#'  scaling constants, polynomial basis, or spline knots derived from the
+#'  data used to fit the model.
+#'
+#'  Character and factor covariates in \code{newdata} may contain any subset
+#'  of the fitted levels, including a single level. Values may appear in any
+#'  order. For factors, the order of the levels returned by \code{levels()}
+#'  must be consistent with their order in the fitted data.
 #' @export
 setMethod("predict", signature(object = "occumbFit"),
   function(object,
@@ -91,8 +101,7 @@ get_predict <- function(object, newdata, parameter, scale, type) {
            psi   = stats::plogis)
   }
 
-  data           <- set_data_predict(newdata, object)
-  post_pred_link <- get_post_pred_link(object, data, parameter)
+  post_pred_link <- get_post_pred_link(object, newdata, parameter)
   inv_link       <- set_inv_link(parameter)
 
   if (type == "quantiles") {
@@ -221,75 +230,7 @@ check_newdata <- function(newdata, object) {
                          class_cov[class_mismatch])), collapse = ""))
   }
 
-  ## Stop if a discrete covariate in newdata contains a new level
-  level_cov <- level_newcov <- list()
-  for (i in seq_along(newdata@spec_cov)) {
-    if (class(object@data@spec_cov[[i]]) %in% c("character", "factor")) {
-      eval(parse(text = sprintf("level_cov$%s <- unique(object@data@spec_cov[[i]])",
-                                names(object@data@spec_cov)[i])))
-      eval(parse(text = sprintf("level_newcov$%s <- unique(newdata@spec_cov[[i]])",
-                                names(newdata@spec_cov)[i])))
-    }
-  }
-  for (i in seq_along(newdata@site_cov)) {
-    if (inherits(object@data@site_cov[[i]], c("factor", "character"))) {
-      eval(parse(text = sprintf("level_cov$%s <- unique(object@data@site_cov[[i]])",
-                                names(object@data@site_cov)[i])))
-      eval(parse(text = sprintf("level_newcov$%s <- unique(newdata@site_cov[[i]])",
-                                names(newdata@site_cov)[i])))
-    }
-  }
-  for (i in seq_along(newdata@repl_cov)) {
-    if (inherits(c(object@data@repl_cov[[i]]), "character")) {
-      eval(parse(text = sprintf("level_cov$%s <- unique(object@data@repl_cov[[i]])",
-                                names(object@data@repl_cov)[i])))
-      eval(parse(text = sprintf("level_newcov$%s <- unique(newdata@repl_cov[[i]])",
-                                names(newdata@repl_cov)[i])))
-    }
-  }
-  level_mismatch <- vector(length = length(level_cov))
-  for (i in seq_along(level_cov)) {
-    level_mismatch[i] <- !identical(level_cov[[i]], level_newcov[[i]])
-  }
-  if (any(level_mismatch)) {
-    stop(paste(c("The levels of discrete covariates in 'newdata' must match those in the fitted data.",
-                 sprintf("\n  %s: %s (newdata); %s (fitted data)",
-                         names(level_cov)[level_mismatch],
-                         sapply(level_newcov, paste, collapse = ", ")[level_mismatch],
-                         sapply(level_cov, paste, collapse = ", ")[level_mismatch])
-               ), collapse = ""))
-  }
-
-  ## Stop if an order of factor levels does not match
-  level_cov <- level_newcov <- list()
-  for (i in seq_along(newdata@spec_cov)) {
-    if (inherits(object@data@spec_cov[[i]], "factor")) {
-      eval(parse(text = sprintf("level_cov$%s <- levels(object@data@spec_cov[[i]])",
-                                names(object@data@spec_cov)[i])))
-      eval(parse(text = sprintf("level_newcov$%s <- levels(newdata@spec_cov[[i]])",
-                                names(newdata@spec_cov)[i])))
-    }
-  }
-  for (i in seq_along(newdata@site_cov)) {
-    if (inherits(object@data@site_cov[[i]], "factor")) {
-      eval(parse(text = sprintf("level_cov$%s <- levels(object@data@site_cov[[i]])",
-                                names(object@data@site_cov)[i])))
-      eval(parse(text = sprintf("level_newcov$%s <- levels(newdata@site_cov[[i]])",
-                                names(newdata@site_cov)[i])))
-    }
-  }
-  level_mismatch <- vector(length = length(level_cov))
-  for (i in seq_along(level_cov)) {
-    level_mismatch[i] <- !identical(level_cov[[i]], level_newcov[[i]])
-  }
-  if (any(level_mismatch)) {
-    stop(paste(c("The levels of discrete covariates in 'newdata' must match those in the fitted data.",
-                 sprintf("\n  %s: %s (newdata); %s (fitted data)",
-                         names(level_cov)[level_mismatch],
-                         sapply(level_newcov, paste, collapse = ", ")[level_mismatch],
-                         sapply(level_cov, paste, collapse = ", ")[level_mismatch])
-               ), collapse = ""))
-  }
+  check_covariate_levels(newdata, object@data)
 
   # Warn if the list of species names does not match
   if (!identical(dimnames(newdata@y)[[1]], dimnames(object@data@y)[[1]])) {
@@ -298,7 +239,50 @@ check_newdata <- function(newdata, object) {
 }
 
 
-get_post_pred_link <- function(object, data, parameter) {
+check_covariate_levels <- function(newdata, training_data) {
+  get_levels <- function(x) {
+    if (is.factor(x)) levels(x) else unique(c(x))
+  }
+
+  collect_covariates <- function(data) {
+    c(data@spec_cov, data@site_cov, data@repl_cov)
+  }
+
+  training <- collect_covariates(training_data)
+  prediction <- collect_covariates(newdata)
+  unknown <- wrong_order <- character()
+  for (name in names(training)) {
+    x <- training[[name]]
+    if (!is.factor(x) && !is.character(x)) next
+
+    training_levels <- get_levels(x)
+    new_levels <- get_levels(prediction[[name]])
+    positions <- match(new_levels, training_levels)
+    has_unknown <- anyNA(positions)
+    has_wrong_order <- is.factor(x) && is.unsorted(positions)
+    if (!has_unknown && !has_wrong_order) next
+
+    details <- sprintf("  %s: %s (newdata); %s (fitted data)", name,
+                       paste(new_levels, collapse = ", "),
+                       paste(training_levels, collapse = ", "))
+    if (has_unknown) {
+      unknown <- c(unknown, details)
+    } else {
+      wrong_order <- c(wrong_order, details)
+    }
+  }
+
+  if (length(unknown)) {
+    stop(paste(c("The levels of discrete covariates in 'newdata' must match those in the fitted data.",
+                 unknown), collapse = "\n"))
+  }
+  if (length(wrong_order)) {
+    stop(paste(c("Factor levels common to 'newdata' and the fitted data must have the same order.",
+                 wrong_order), collapse = "\n"))
+  }
+}
+
+get_post_pred_link <- function(object, newdata, parameter) {
 
   # Input:
   #   (a matrix, a vector) ... intercept + covariates, or
@@ -337,7 +321,10 @@ get_post_pred_link <- function(object, data, parameter) {
            theta = "beta_shared",
            psi = "gamma_shared")
 
-  list_cov <- set_covariates(data, formula, formula_shared, parameter)
+  data <- set_data_predict(newdata, object)
+  training_data <- if (!is.null(newdata)) object@data
+  list_cov <- set_covariates(data, formula, formula_shared, parameter,
+                             training_data = training_data)
   has_shared_effect <- !is.null(list_cov$cov_shared)
 
   I <- dim(data@y)[1]

@@ -65,4 +65,14 @@ modeled since they depend on the estimated species-specific effects (i.e.,
 When providing \code{newdata}, it must thus be assumed that the set of
 species contained in \code{newdata} is the same as that of the data being
 fitted.
+
+For terms such as \code{scale(x)}, \code{poly(x, 2)}, and
+\code{splines::ns(x, df = 3)}, \code{predict()} uses the centering and
+scaling constants, polynomial basis, or spline knots derived from the
+data used to fit the model.
+
+Character and factor covariates in \code{newdata} may contain any subset
+of the fitted levels, including a single level. Values may appear in any
+order. For factors, the order of the levels returned by \code{levels()}
+must be consistent with their order in the fitted data.
 }

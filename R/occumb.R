@@ -907,13 +907,35 @@ For details on covariate specification in occumb(), see: https://fukayak.github.
   }
 }
 
-set_design_matrix <- function(formula, list_cov, omit_intercept = FALSE) {
+build_prediction_matrix <- function(formula, list_cov, training_covariates) {
+  # The terms from the fitted frame retain the parameters of scale(), poly(), etc.
+  training_frame <- stats::model.frame(formula, data = training_covariates)
+  training_terms <- stats::terms(training_frame)
+  training_levels <- stats::.getXlevels(training_terms, training_frame)
+  training_matrix <- stats::model.matrix(training_terms, data = training_frame)
+
+  # Resetting levels in model.frame() would otherwise drop these with a warning.
+  for (i in seq_along(list_cov)) {
+    if (is.factor(list_cov[[i]])) attr(list_cov[[i]], "contrasts") <- NULL
+  }
+  prediction_frame <- stats::model.frame(training_terms, data = list_cov,
+                                          xlev = training_levels)
+  stats::model.matrix(training_terms, data = prediction_frame,
+                      contrasts.arg = attr(training_matrix, "contrasts"))
+}
+
+set_design_matrix <- function(formula, list_cov, omit_intercept = FALSE,
+                              training_covariates = NULL) {
 
   if (formula == ~ 1) {
     return(invisible())
   } else {
     out <- tryCatch({
-      stats::model.matrix(formula, data = list_cov)
+      if (is.null(training_covariates)) {
+        stats::model.matrix(formula, data = list_cov)
+      } else {
+        build_prediction_matrix(formula, list_cov, training_covariates)
+      }
     }, warning = function(w) {
       formula_terms <- attr(stats::terms(formula), "variable")
 
@@ -939,173 +961,58 @@ set_design_matrix <- function(formula, list_cov, omit_intercept = FALSE) {
   }
 
   if (omit_intercept) {
-    if (sum(colnames(out) %!in% "(Intercept)") > 1) {
-      out <- out[, colnames(out) %!in% "(Intercept)"]
-    } else {
-      cn <- colnames(out)[colnames(out) %!in% "(Intercept)"]
-      out <- matrix(out[, colnames(out) %!in% "(Intercept)"], ncol = 1)
-      colnames(out) <- cn
-    }
+    out <- out[, colnames(out) != "(Intercept)", drop = FALSE]
   }
 
   out
 }
 
-set_covariates <- function(data, formula, formula_shared, param) {
-
+set_covariates <- function(data, formula, formula_shared, param, training_data = NULL) {
   param <- match.arg(param, c("phi", "theta", "psi"))
-
-  ## phi and theta
-  if (param != "psi" && formula_shared == ~ 1) {
-    # For cases when formula_shared is not specified
-    cov_shared <- M_shared <- NULL
-
-    if (formula == ~ 1) {
-      cov <- 1
-      M <- 1
-      type <- "i"
-    } else {
-
-      type <- set_phi_theta(formula, formula_shared, data)
-
-      if (type == "ij") {
-        dm <- set_design_matrix(formula, get_list_cov(data, "ij"))
-        cov <- matrix(dm, nrow = dim(data@y)[2], ncol = ncol(dm))
-        colnames(cov) <- colnames(dm)
-        M <- ncol(cov)
-      }
-
-      if (type == "ijk") {
-        dm <- set_design_matrix(formula, get_list_cov(data, "ijk"))
-        cov <- array(dm, c(dim(data@y)[2], dim(data@y)[3], ncol(dm)))
-        dimnames(cov)[[3]] <- colnames(dm)
-        M <- dim(cov)[3]
-      }
-    }
+  type <- if (param == "psi") {
+    set_psi(formula, formula_shared, data)
+  } else {
+    set_phi_theta(formula, formula_shared, data)
   }
-  if (param != "psi" && formula_shared != ~ 1) {
-    # For cases when formula_shared is specified
+  dimensions <- switch(type,
+                       i = dim(data@y)[1],
+                       ij = dim(data@y)[1:2],
+                       ijk = dim(data@y))
 
-    type <- set_phi_theta(formula, formula_shared, data)
-
-    if (type == "i") {
-      dm_shared <-
-        set_design_matrix(formula_shared,
-                          get_list_cov(data, "i", shared = TRUE),
-                          omit_intercept = TRUE)
-      cov <- 1
-      M   <- 1
-      cov_shared <- matrix(dm_shared, nrow = dim(data@y)[1])
-      colnames(cov_shared) <- colnames(dm_shared)
-      M_shared <- ncol(cov_shared)
+  build_matrix <- function(formula, shared) {
+    # Expand the training rows exactly as in fitting, including repeated values.
+    training_covariates <- if (!is.null(training_data)) {
+      get_list_cov(training_data, type, shared)
     }
-
-    if (type == "ij") {
-      dm <- set_design_matrix(formula, get_list_cov(data, "ij"))
-      dm_shared <-
-        set_design_matrix(formula_shared,
-                          get_list_cov(data, "ij", shared = TRUE),
-                          omit_intercept = TRUE)
-      if (formula == ~ 1) {
-        cov <- matrix(1, nrow = dim(data@y)[2], ncol = 1)
-        M   <- 1
-      } else {
-        cov <- matrix(dm, nrow = dim(data@y)[2], ncol = ncol(dm))
-        colnames(cov) <- colnames(dm)
-        M <- ncol(cov)
-      }
-      cov_shared <- array(dm_shared, c(dim(data@y)[1],
-                                       dim(data@y)[2],
-                                       ncol(dm_shared)))
-      dimnames(cov_shared)[[3]] <- colnames(dm_shared)
-      M_shared <- dim(cov_shared)[3]
-    }
-
-    if (type == "ijk") {
-      dm <- set_design_matrix(formula, get_list_cov(data, "ijk"))
-      dm_shared <-
-        set_design_matrix(formula_shared,
-                          get_list_cov(data, "ijk", shared = TRUE),
-                          omit_intercept = TRUE)
-      if (formula == ~ 1) {
-        cov <- array(1, dim = c(dim(data@y)[2], dim(data@y)[3], 1))
-        M   <- 1
-      } else {
-        cov <- array(dm,
-                     c(dim(data@y)[2], dim(data@y)[3], ncol(dm)))
-        dimnames(cov)[[3]] <- colnames(dm)
-        M <- dim(cov)[3]
-      }
-      cov_shared <- array(dm_shared, c(dim(data@y)[1],
-                                       dim(data@y)[2],
-                                       dim(data@y)[3],
-                                       ncol(dm_shared)))
-      dimnames(cov_shared)[[4]] <- colnames(dm_shared)
-      M_shared <- dim(cov_shared)[4]
-    }
+    set_design_matrix(formula, get_list_cov(data, type, shared),
+                      omit_intercept = shared,
+                      training_covariates = training_covariates)
   }
 
-  if (param == "psi" && formula_shared == ~ 1) {
-    # For cases when formula_shared is not specified
-    cov_shared <- M_shared <- NULL
-
-    if (formula == ~ 1) {
-      cov <- 1
-      M <- 1
-      type <- "i"
-    } else {
-      dm <- set_design_matrix(formula, get_list_cov(data, "ij"))
-      cov <- matrix(dm, nrow =  dim(data@y)[2], ncol = ncol(dm))
-      colnames(cov) <- colnames(dm)
-      M <- ncol(cov)
-      type <- "ij"
-    }
-  }
-  if (param == "psi" && formula_shared != ~ 1) {
-    # For cases when formula_shared is specified
-
-    type <- set_psi(formula, formula_shared, data)
-
-    if (type == "i") {
-      dm_shared <-
-        set_design_matrix(formula_shared,
-                          get_list_cov(data, "i", shared = TRUE),
-                          omit_intercept = TRUE)
-      cov <- 1
-      M   <- 1
-      cov_shared <- matrix(dm_shared, nrow = dim(data@y)[1])
-      colnames(cov_shared) <- colnames(dm_shared)
-      M_shared <- ncol(cov_shared)
-    }
-
-    if (type == "ij") {
-      dm <- set_design_matrix(formula, get_list_cov(data, "ij"))
-      dm_shared <-
-        set_design_matrix(formula_shared,
-                          get_list_cov(data, "ij", shared = TRUE),
-                          omit_intercept = TRUE)
-      if (formula == ~ 1) {
-        cov <- matrix(1, nrow = dim(data@y)[2], ncol = 1)
-        M   <- 1
-      } else {
-        cov <- matrix(dm, nrow = dim(data@y)[2], ncol = ncol(dm))
-        colnames(cov) <- colnames(dm)
-        M <- ncol(cov)
-      }
-      cov_shared <- array(dm_shared, c(dim(data@y)[1],
-                                       dim(data@y)[2],
-                                       ncol(dm_shared)))
-      dimnames(cov_shared)[[3]] <- colnames(dm_shared)
-      M_shared <- dim(cov_shared)[3]
-    }
+  reshape_matrix <- function(design, dimensions) {
+    values <- array(design, dim = c(dimensions, ncol(design)))
+    dimnames(values)[[length(dimensions) + 1L]] <- colnames(design)
+    values
   }
 
-  out <- list(cov        = cov,
-              M          = M,
-              cov_shared = cov_shared,
-              M_shared   = M_shared,
-              type       = type)
-  return(out)
+  # Species-specific coefficients already carry the species dimension.
+  if (formula == ~ 1) {
+    cov <- if (type == "i") 1 else array(1, c(dimensions[-1], 1L))
+    M <- 1
+  } else {
+    species_matrix <- build_matrix(formula, shared = FALSE)
+    cov <- reshape_matrix(species_matrix, dimensions[-1])
+    M <- ncol(species_matrix)
+  }
+
+  cov_shared <- M_shared <- NULL
+  if (formula_shared != ~ 1) {
+    shared_matrix <- build_matrix(formula_shared, shared = TRUE)
+    cov_shared <- reshape_matrix(shared_matrix, dimensions)
+    M_shared <- ncol(shared_matrix)
+  }
+
+  list(cov = cov, M = M, cov_shared = cov_shared, M_shared = M_shared, type = type)
 }
 
 get_list_cov <- function(data, type, shared = FALSE) {

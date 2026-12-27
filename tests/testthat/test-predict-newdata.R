@@ -2,6 +2,12 @@ predict_link_samples <- function(fit, parameter, ...) {
   predict(fit, parameter = parameter, scale = "link", type = "samples", ...)
 }
 
+fit_prediction_model <- function(data, ...) {
+  set.seed(42)
+  occumb(data = data, ..., n.chains = 1, n.iter = 60, n.burnin = 20,
+         n.thin = 1, verbose = FALSE)
+}
+
 test_that("predict follows the order and number of sites in newdata", {
   set.seed(42)
   train <- occumbData(
@@ -84,4 +90,120 @@ test_that("predict uses new covariates for species-specific and shared effects",
       }
     }
   }
+})
+
+test_that("predict evaluates transformed terms using the training sites", {
+  make_sites <- function(depth) {
+    occumbData(y = array(1L, c(2, length(depth), 2)),
+               site_cov = list(depth = depth))
+  }
+  depth <- c(10, 20, 30, 40)
+  train <- make_sites(depth)
+  for (formula in list(~ scale(depth), ~ poly(depth, 2), ~ splines::ns(depth, df = 2))) {
+    fit <- fit_prediction_model(train, formula_psi = formula)
+    original <- predict_link_samples(fit, "psi")
+    expect_equal(predict_link_samples(fit, "psi", newdata = train), original)
+    for (sites in list(4:1, 3:4, 2L)) {
+      predicted <- predict_link_samples(fit, "psi", newdata = make_sites(depth[sites]))
+      expect_identical(dim(predicted), c(40L, 2L, length(sites)))
+      expect_equal(as.numeric(predicted), as.numeric(original[, , sites]))
+    }
+    added <- predict_link_samples(fit, "psi", newdata = make_sites(c(depth, 100)))
+    expect_equal(as.numeric(added[, , 1:4]), as.numeric(original))
+  }
+})
+
+test_that("predict scales replicate covariates on the fitted rows for each effect", {
+  temperature <- matrix(c(10, 20, 30, 40), 2)
+  train <- occumbData(y = array(1L, c(2, 2, 2)),
+                      repl_cov = list(temperature = temperature))
+  fit <- fit_prediction_model(train, formula_phi = ~ scale(temperature),
+                              formula_theta_shared = ~ scale(temperature))
+  newdata <- occumbData(y = array(1L, c(2, 1, 1)),
+                        repl_cov = list(temperature = matrix(50)))
+  phi <- predict_link_samples(fit, "phi", newdata = newdata)
+  theta <- predict_link_samples(fit, "theta", newdata = newdata)
+
+  # Shared effects have one row per species, site and replicate.
+  draws <- fit@fit$sims.list
+  scaled <- (50 - mean(temperature)) / sd(c(temperature))
+  scaled_shared <- (50 - mean(temperature)) / sd(rep(temperature, each = 2))
+  for (i in 1:2) {
+    expect_equal(phi[, i, 1, 1], draws$alpha[, i, 1] + draws$alpha[, i, 2] * scaled)
+    expect_equal(theta[, i, 1, 1], draws$beta[, i, 1] + draws$beta_shared * scaled_shared)
+  }
+})
+
+test_that("predict retains training levels in shared interactions", {
+  make_sites <- function(depth, habitat) {
+    occumbData(y = array(1L, c(2, length(depth), 2)),
+               site_cov = list(depth = depth, habitat = habitat))
+  }
+  depth <- c(10, 20, 30, 40)
+  habitat <- c("b", "a", "b", "a")
+  train <- make_sites(depth, habitat)
+  fit <- fit_prediction_model(train, formula_psi_shared = ~ scale(depth) * habitat)
+  original <- predict_link_samples(fit, "psi")
+  for (sites in list(2:1, c(1, 3), 2L)) {
+    newdata <- make_sites(depth[sites], habitat[sites])
+    predicted <- predict_link_samples(fit, "psi", newdata = newdata)
+    expect_equal(as.numeric(predicted), as.numeric(original[, , sites]))
+  }
+  expect_error(predict(fit, make_sites(20, "c")), "habitat: c")
+})
+
+test_that("predict accepts subsets of species, site and replicate categories", {
+  make_data <- function(guild, habitat, method) {
+    occumbData(y = array(1L, c(2, length(habitat), 1)),
+               spec_cov = list(guild = factor(guild)),
+               site_cov = list(habitat = habitat),
+               repl_cov = list(method = matrix(method, ncol = 1)))
+  }
+  habitat <- factor(c("b", "a", "c"), levels = c("c", "a", "b"))
+  method <- c("y", "x", "y")
+  train <- make_data(c("b", "a"), habitat, method)
+  fit <- fit_prediction_model(train, formula_phi_shared = ~ guild,
+                              formula_theta = ~ method, formula_psi = ~ habitat)
+  draws <- fit@fit$sims.list
+  theta <- predict_link_samples(fit, "theta")
+  psi <- predict_link_samples(fit, "psi")
+  for (sites in list(2:1, 1L)) {
+    guild <- if (length(sites) == 1L) c("b", "b") else c("a", "b")
+    newdata <- make_data(guild, droplevels(habitat[sites]), method[sites])
+    predicted <- predict_link_samples(fit, "phi", newdata = newdata)
+    for (i in 1:2) {
+      expected <- draws$alpha[, i, 1] + draws$alpha_shared * (guild[i] == "b")
+      expect_equal(predicted[, i], expected)
+    }
+    expect_equal(as.numeric(predict_link_samples(fit, "theta", newdata = newdata)),
+                 as.numeric(theta[, , sites, 1]))
+    expect_equal(as.numeric(predict_link_samples(fit, "psi", newdata = newdata)),
+                 as.numeric(psi[, , sites]))
+  }
+  expect_error(predict(fit, make_data(c("a", "b"), factor("d"), "x")), "habitat: d")
+  expect_error(predict(fit, make_data(c("a", "b"), factor("b"), "z")), "method: z")
+  reversed <- factor(c("b", "a"), levels = c("b", "a"))
+  expect_error(predict(fit, make_data(c("a", "b"), reversed, method[1:2])),
+               "habitat: b, a \\(newdata\\); c, a, b \\(fitted data\\)")
+})
+
+test_that("predict uses the factor contrasts from the training data", {
+  make_sites <- function(habitat) {
+    occumbData(y = array(1L, c(2, length(habitat), 2)),
+               site_cov = list(habitat = habitat))
+  }
+  habitat <- factor(c("a", "b", "a", "b"))
+  contrasts(habitat) <- "contr.sum"
+  train <- make_sites(habitat)
+  fit <- fit_prediction_model(train, formula_psi = ~ habitat)
+  gamma <- fit@fit$sims.list$gamma
+  original <- predict_link_samples(fit, "psi")
+  expect_equal(original[, , 1], gamma[, , 1] + gamma[, , 2])
+  expect_equal(original[, , 2], gamma[, , 1] - gamma[, , 2])
+  expect_equal(predict_link_samples(fit, "psi", newdata = train), original)
+  plain <- make_sites(factor(as.character(habitat)))
+  expect_equal(predict_link_samples(fit, "psi", newdata = plain), original)
+  single <- make_sites(factor("b"))
+  expect_equal(predict_link_samples(fit, "psi", newdata = single)[, , 1], original[, , 2])
+  expect_identical(attr(train@site_cov$habitat, "contrasts"), "contr.sum")
 })

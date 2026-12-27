@@ -165,9 +165,9 @@ test_that("check_newdata() works correctly", {
                                cov10 = matrix(letters[1:(J * K)], J, K),
                                cov11 = matrix(rep(c(TRUE, FALSE), J * K / 2), J, K)))
   expect_error(check_newdata(newdata, fit),
-               "The levels of discrete covariates in 'newdata' must match those in the fitted data.
-  cov3: 1, 2 \\(newdata\\); 1, 2 \\(fitted data\\)
-  cov7: 1, 2, 3 \\(newdata\\); 1, 2, 3 \\(fitted data\\)")
+               "Factor levels common to 'newdata' and the fitted data must have the same order.
+  cov3: 2, 1 \\(newdata\\); 1, 2 \\(fitted data\\)
+  cov7: 3, 2, 1 \\(newdata\\); 1, 2, 3 \\(fitted data\\)")
 
   ## Check for mismatches in the list of species names
   newdata <-
@@ -315,8 +315,8 @@ test_that("check_newdata() works correctly", {
                                cov10 = matrix(letters[1:(J * K)], J, K),
                                cov11 = matrix(rep(c(TRUE, FALSE), J * K / 2), J, K)))
   expect_error(check_newdata(newdata, fit_no_spec_cov),
-               "The levels of discrete covariates in 'newdata' must match those in the fitted data.
-  cov7: 1, 2, 3 \\(newdata\\); 1, 2, 3 \\(fitted data\\)")
+               "Factor levels common to 'newdata' and the fitted data must have the same order.
+  cov7: 3, 2, 1 \\(newdata\\); 1, 2, 3 \\(fitted data\\)")
 
   ## Without site_cov
   data_no_site_cov <-
@@ -445,8 +445,8 @@ test_that("check_newdata() works correctly", {
                                cov10 = matrix(letters[1:(J * K)], J, K),
                                cov11 = matrix(rep(c(TRUE, FALSE), J * K / 2), J, K)))
   expect_error(check_newdata(newdata, fit_no_site_cov),
-               "The levels of discrete covariates in 'newdata' must match those in the fitted data.
-  cov3: 1, 2 \\(newdata\\); 1, 2 \\(fitted data\\)")
+               "Factor levels common to 'newdata' and the fitted data must have the same order.
+  cov3: 2, 1 \\(newdata\\); 1, 2 \\(fitted data\\)")
 
   ## Without repl_cov
   data_no_repl_cov <-
@@ -585,9 +585,9 @@ test_that("check_newdata() works correctly", {
                                cov8 = c(TRUE, FALSE, TRUE)),
                repl_cov = NULL)
   expect_error(check_newdata(newdata, fit_no_repl_cov),
-               "The levels of discrete covariates in 'newdata' must match those in the fitted data.
-  cov3: 1, 2 \\(newdata\\); 1, 2 \\(fitted data\\)
-  cov7: 1, 2, 3 \\(newdata\\); 1, 2, 3 \\(fitted data\\)")
+               "Factor levels common to 'newdata' and the fitted data must have the same order.
+  cov3: 2, 1 \\(newdata\\); 1, 2 \\(fitted data\\)
+  cov7: 3, 2, 1 \\(newdata\\); 1, 2, 3 \\(fitted data\\)")
 
   ## Extra covariates in newdata
   data_no_cov <- occumbData(y = y,
