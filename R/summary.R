@@ -33,8 +33,21 @@ setMethod("summary", signature(object = "occumbFit"),
     cat(" formula_phi_shared:  ", object@occumb_args$formula_phi_shared, "\n")
     cat(" formula_theta_shared:", object@occumb_args$formula_theta_shared, "\n")
     cat(" formula_psi_shared:  ", object@occumb_args$formula_psi_shared, "\n")
-    cat(" prior_prec:          ", object@occumb_args$prior_prec, "\n")
-    cat(" prior_ulim:          ", object@occumb_args$prior_ulim, "\n\n")
+    args <- object@occumb_args
+    if (is.null(args$sigma_prior)) {
+      # Saved fits from before the change of defaults.
+      cat(" prior_prec:          ", args$prior_prec, "\n")
+      cat(" prior_ulim:          ", args$prior_ulim, "\n\n")
+    } else {
+      cat(sprintf(" Mu and shared effects: Normal(mean = 0, sd = %g)\n",
+                  1 / sqrt(args$prior_prec)))
+      if (args$sigma_prior == "half-normal") {
+        cat(sprintf(" sigma: Half-normal(scale = %g)\n", args$sigma_scale))
+      } else {
+        cat(sprintf(" sigma: Uniform(0, %g)\n", args$prior_ulim))
+      }
+      cat(" Correlation matrix: LKJ(1)\n\n")
+    }
 
     cat(crayon::bold("Saved parameters:\n"), object@fit$parameters)
     cat("\n\n")

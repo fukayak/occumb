@@ -44,6 +44,9 @@ test_that("saved fits retain their original deviance and DIC output", {
   expect_output(summary(old), "deviance:")
   expect_output(summary(legacy$internal_fit_nimble), "Saved parameters")
   for (obj in list(old, legacy$internal_fit_nimble)) {
+    expect_no_warning(output <- capture.output(summary(obj)))
+    expect_true(any(grepl("prior_prec", output)))
+    expect_true(any(grepl("prior_ulim", output)))
     p <- get_post_samples(obj, "pi")
     expect_equal(as.vector(get_post_summary(obj, "pi")[, "mean"]),
                  as.vector(apply(p, 2:4, mean)))

@@ -36,7 +36,3 @@
         }
     }
 
-    for (m in 1:M) {
-        sigma[m] ~ dunif(0, prior_ulim)
-    }
-

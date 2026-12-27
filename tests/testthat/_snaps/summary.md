@@ -47,13 +47,14 @@
        formula_phi_shared:   ~ 1 
        formula_theta_shared: ~ 1 
        formula_psi_shared:   ~ 1 
-       prior_prec:           1e-04 
-       prior_ulim:           10000 
+       Mu and shared effects: Normal(mean = 0, sd = 2)
+       sigma: Half-normal(scale = 1)
+       Correlation matrix: LKJ(1)
       
       Saved parameters:
        Mu sigma rho alpha beta gamma phi theta psi z pi
       
-      MCMC ran for 0 minutes at time 2026-12-24 13:23:49.15602:
+      MCMC ran for 0 minutes at time 2026-12-26 15:02:46.149492:
        For each of 1 chains:
         Adaptation:            100 iterations (sufficient)
         Burn-in:               10 iterations
@@ -131,13 +132,14 @@
        formula_phi_shared:   ~ 1 
        formula_theta_shared: ~ 1 
        formula_psi_shared:   ~ 1 
-       prior_prec:           1e-04 
-       prior_ulim:           10000 
+       Mu and shared effects: Normal(mean = 0, sd = 2)
+       sigma: Half-normal(scale = 1)
+       Correlation matrix: LKJ(1)
       
       Saved parameters:
        Mu sigma rho alpha beta gamma phi theta psi z pi
       
-      MCMC ran for 1.902 minutes at time 2026-12-24 13:23:50.005409:
+      MCMC ran for 1.348 minutes at time 2026-12-26 15:02:47.115165:
        For each of 1 chains:
         Burn-in:               10 iterations
         Thin rate:             1 iterations

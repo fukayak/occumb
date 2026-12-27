@@ -16,7 +16,7 @@ dimnames(y) <- list(c("sp1", "sp2"), c("s1", "s2"), c("r1", "r2"))
 data_null <- occumbData(y = y)
 
 mcmc_args <- list(n.chains = 2, n.burnin = 20, n.thin = 2, n.iter = 60,
-                  prior_prec = 1, prior_ulim = 1, verbose = FALSE)
+                  verbose = FALSE)
 
 fit_jags <- do.call(occumb, c(list(data = data_null), mcmc_args))
 fit_nimble <- do.call(occumb,
@@ -44,6 +44,16 @@ fit_cov <- function(engine, parallel = FALSE) {
 fit_jags_cov <- fit_cov("JAGS")
 fit_nimble_cov <- fit_cov("NIMBLE")
 fits <- list(fit_jags, fit_nimble, fit_jags_cov, fit_nimble_cov)
+
+# Single-chain fits shared by the pi and goodness-of-fit tests
+data_repl <- occumbData(y = y_cov,
+                        repl_cov = list(cov3 = matrix(c(-1, 0.5, 1, -0.5), J, K)))
+replicate_fits <- lapply(c("JAGS", "NIMBLE"), function(engine) {
+  set.seed(731)
+  occumb(formula_phi = ~ cov3, data = data_repl, engine = engine,
+         n.chains = 1, n.burnin = 20, n.thin = 2, n.iter = 60, verbose = FALSE)
+})
+default_fits <- c(fits, replicate_fits)
 
 null_model_params <- c("z", "pi", "phi", "theta", "psi",
                        "alpha", "beta", "gamma", "Mu", "sigma", "rho")
@@ -74,6 +84,14 @@ test_that("occumbFit slots have correct types for both engines", {
 
   expect_true(inherits(fit_jags@fit, "jagsUI"))
   expect_true(inherits(fit_nimble@fit, "jagsUI"))
+})
+
+test_that("both engines use weakly informative priors by default", {
+  for (obj in default_fits) {
+    expect_equal(obj@occumb_args$prior_prec, 0.25)
+    expect_identical(obj@occumb_args$sigma_prior, "half-normal")
+    expect_true(all(obj@fit$sims.list$sigma > 0))
+  }
 })
 
 ## Group 2: fit@fit top-level elements ----------------------------------------
@@ -195,13 +213,18 @@ test_that("predict() reproduces fitted values for both engines", {
   }
 })
 
-test_that("gof() uses saved pi draws for both engines", {
-  for (obj in fits) {
-    expect_gof_draws(obj)
+test_that("both engines expose the saved pi draws and their means", {
+  for (obj in default_fits) {
     draws <- do.call(rbind, obj@fit$samples)
     p <- draws[, grep("^pi\\[", colnames(draws))]
     expect_identical(as.vector(get_post_samples(obj, "pi")), as.vector(p))
     expect_equal(get_post_summary(obj, "pi")[, "mean"], colMeans(p))
+  }
+})
+
+test_that("gof() uses saved pi draws for both engines", {
+  for (obj in default_fits) {
+    expect_gof_draws(obj)
   }
 })
 
@@ -265,15 +288,8 @@ test_that("rho columns, labels and matrices agree for four effects", {
 })
 
 test_that("single-chain fits with replicate covariates restore pi", {
-  data_repl <- occumbData(y = y_cov,
-                          repl_cov = list(cov3 = matrix(c(-1, 0.5, 1, -0.5), J, K)))
-  for (engine in c("JAGS", "NIMBLE")) {
-    set.seed(731)
-    obj <- occumb(formula_phi = ~ cov3, data = data_repl, engine = engine,
-                  n.chains = 1, n.burnin = 20, n.thin = 2, n.iter = 60,
-                  prior_prec = 1, prior_ulim = 1, verbose = FALSE)
+  for (obj in replicate_fits) {
     expect_identical(dim(get_post_samples(obj, "pi")), c(20L, dim(y_cov)))
-    expect_gof_draws(obj)
   }
 })
 
@@ -297,4 +313,25 @@ test_that("Posterior samples of rho form positive definite matrices in NIMBLE", 
   })
   # Allow for rounding errors in nearly singular matrices
   expect_true(all(min_eigenvalues > -1e-8))
+})
+
+## Legacy priors --------------------------------------------------------------
+legacy_results <- lapply(c("JAGS", "NIMBLE"), function(engine) {
+  set.seed(731)
+  fit_with_legacy_priors(formula_phi = ~ cov3, data = data_repl, engine = engine,
+                         n.chains = 1, n.burnin = 20, n.thin = 2, n.iter = 60,
+                         prior_prec = 1, prior_ulim = 1, verbose = FALSE)
+})
+
+test_that("both engines issue one deprecation warning for legacy priors", {
+  for (result in legacy_results) {
+    expect_length(result$deprecation_warnings, 1L)
+  }
+})
+
+test_that("both engines respect the legacy uniform prior on sigma", {
+  for (result in legacy_results) {
+    expect_identical(result$fit@occumb_args$sigma_prior, "uniform")
+    expect_true(all(result$fit@fit$sims.list$sigma < 1))
+  }
 })

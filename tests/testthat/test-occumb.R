@@ -448,7 +448,10 @@ test_that("JAGS code is correct for 144 available models", {
 
     ans <- c(ans, readLines(system.file("jags",
                                         "occumb_template5.jags",
-                                        package = "occumb")))
+                                        package = "occumb")),
+             "    for (m in 1:M) {",
+             "        sigma[m] ~ dnorm(0, 1) T(0, )",
+             "    }", "")
 
     if (cases$phi_shared[i]) {
       ans <- c(ans,

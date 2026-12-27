@@ -156,7 +156,15 @@ run_nimble_model <- function(inits, code, const, data, monitors,
     Cmodel <- nimble::compileNimble(model)
     conf <- nimble::configureMCMC(Cmodel, monitors = monitors, print = FALSE)
     conf$replaceSamplers(target = "Mu", type = "barker", silent = TRUE)
-    conf$replaceSamplers(target = "sigma", type = "barker", silent = TRUE)
+    if (is.null(const$prior_ulim)) {
+      # Barker requires derivatives, which NIMBLE does not provide for T().
+      conf$removeSamplers("sigma")
+      for (m in seq_len(const$M)) {
+        conf$addSampler(target = sprintf("sigma[%d]", m), type = "slice")
+      }
+    } else {
+      conf$replaceSamplers(target = "sigma", type = "barker", silent = TRUE)
+    }
     MCMC <- nimble::buildMCMC(conf)
     CMCMC <- nimble::compileNimble(MCMC, project = Cmodel)
     nimble::runMCMC(CMCMC, niter = n.iter, nburnin = n.burnin,
@@ -170,7 +178,8 @@ write_nimble_model <- function(phi, theta, psi,
                                phi_shared, theta_shared, psi_shared,
                                M_cov_phi, M_cov_phi_shared,
                                M_cov_theta, M_cov_theta_shared,
-                               M_cov_psi, M_cov_psi_shared) {
+                               M_cov_psi, M_cov_psi_shared,
+                               use_legacy_priors = FALSE) {
 
   model <- readLines(system.file("nimble",
                                  "occumb_template1.nimble",
@@ -444,7 +453,8 @@ write_nimble_model <- function(phi, theta, psi,
   model <- c(model,
              readLines(system.file("nimble",
                                    "occumb_template5.nimble",
-                                   package = "occumb")))
+                                   package = "occumb")),
+             write_sigma_prior("NIMBLE", use_legacy_priors))
 
   if (phi_shared)
     model <- c(model,
@@ -501,7 +511,7 @@ set_const_nimble <- function(const, data) {
   const_nimble$m_psi   <- pad_dummy_value(data$m_psi)
   const_nimble$rho_index <- make_rho_index(data$M)
 
-  # Drop elements with NA names. These correspond to M_*_shared entries missing from data.
+  # Drop absent shared-effect dimensions and the optional legacy upper bound.
   const_nimble <- const_nimble[!is.na(names(const_nimble))]
   const_nimble
 }

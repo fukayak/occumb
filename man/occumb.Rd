@@ -47,12 +47,11 @@ The intercept term is ignored (see Details).}
 occupancy probability (\eqn{\psi}) that are common across species.
 The intercept term is ignored (see Details).}
 
-\item{prior_prec}{Precision of normal prior distribution for the
-community-level average of species-specific parameters and effects
-common across species.}
+\item{prior_prec}{Deprecated. Precision of the legacy normal priors.
+Omit both prior arguments to use the current defaults.}
 
-\item{prior_ulim}{Upper limit of uniform prior distribution for the
-standard deviation of species-specific parameters.}
+\item{prior_ulim}{Deprecated. Upper bound of the legacy uniform priors.
+See Details for the effect of specifying either argument.}
 
 \item{data}{A dataset supplied as an \code{\link{occumbData}} class object.}
 
@@ -144,22 +143,33 @@ object provided with the \code{data} argument.
 Covariates are modeled using the log link function for \eqn{\phi}{phi}
 and logit link function for \eqn{\theta}{theta} and \eqn{\psi.}{psi.}
 
-The two arguments, \code{prior_prec} and \code{prior_ulim}, control the
-prior distribution of parameters. For the community-level average of
-species-specific effects and effects common across species, a normal
-prior distribution with a mean of 0 and precision (i.e., the inverse of the
-variance) \code{prior_prec} is specified. For the standard deviation of
-species-specific effects, a uniform prior distribution with a lower limit of
-zero and an upper limit of \code{prior_ulim} is specified. For the correlation
-matrix of species-specific effects, an LKJ(1) prior distribution (Lewandowski
-et al. 2009), which is uniform over all valid (i.e., positive definite)
-correlation matrices, is specified for both the JAGS and NIMBLE engines.
+When both prior arguments are omitted, \code{occumb()} uses its default prior
+distributions. Specifically, each community mean (\code{Mu}) and shared effect
+has a normal prior with mean 0 and standard deviation 2. Each between-species
+standard deviation (\code{sigma}) has a half-normal prior with scale 1.
+These priors apply to intercepts and slopes for all three parameters on their
+respective link scales. Both engines use an LKJ(1) prior on the correlation
+matrix (Lewandowski et al. 2009), uniform over all positive definite correlation
+matrices.
+
+The prior on a slope refers to a one-unit change in its covariate.
+Consider centering and scaling continuous covariates before calling
+\code{\link{occumbData}()}. Use the same means and standard deviations
+when preparing new data for prediction.
+
+Explicitly supplying either deprecated argument selects the legacy priors
+for the entire model and issues a warning. The normal priors then have
+precision \code{prior_prec} (inverse variance), and each \code{sigma}
+has a uniform prior from 0 to \code{prior_ulim}. The values in the function
+signature apply only to an omitted argument in this legacy mode.
+To reproduce the former defaults, specify \code{prior_prec = 1e-4}
+and \code{prior_ulim = 1e4}. Both arguments will be removed in a future release.
 
 See \href{https://fukayak.github.io/occumb/articles/model_specification.html}{the package vignette}
 for details on the model specifications in \code{occumb()}.
 
 The \code{data} argument requires a dataset object to be generated using
-\code{ocumbData()}; see the document of \code{\link{occumbData}()}.
+\code{\link{occumbData}()}.
 
 The model is fit using the \code{\link[jagsUI]{jags}()} function of the
 \href{https://cran.r-project.org/package=jagsUI}{jagsUI} package (when
@@ -225,8 +235,8 @@ res6 <- occumb(formula_psi_shared = ~ cov1, data = data)   # psi
 # Note that replicate covariates can only be specified for theta and phi
 res7 <- occumb(formula_phi = ~ cov4, data = data)   # phi
 res8 <- occumb(formula_theta = ~ cov4, data = data) # theta
-# Specify the prior distribution and MCMC settings explicitly
-res9 <- occumb(data = data, prior_prec = 1E-2, prior_ulim = 1E2,
+# Specify MCMC settings explicitly
+res9 <- occumb(data = data,
                n.chains = 1, n.burnin = 1000, n.thin = 1, n.iter = 2000)
 res10 <- occumb(data = data, parallel = TRUE, n.cores = 2) # Run MCMC in parallel
 }

@@ -50,22 +50,33 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #'  Covariates are modeled using the log link function for \eqn{\phi}{phi}
 #'  and logit link function for \eqn{\theta}{theta} and \eqn{\psi.}{psi.}
 #'
-#'  The two arguments, \code{prior_prec} and \code{prior_ulim}, control the
-#'  prior distribution of parameters. For the community-level average of
-#'  species-specific effects and effects common across species, a normal
-#'  prior distribution with a mean of 0 and precision (i.e., the inverse of the
-#'  variance) \code{prior_prec} is specified. For the standard deviation of
-#'  species-specific effects, a uniform prior distribution with a lower limit of
-#'  zero and an upper limit of \code{prior_ulim} is specified. For the correlation
-#'  matrix of species-specific effects, an LKJ(1) prior distribution (Lewandowski
-#'  et al. 2009), which is uniform over all valid (i.e., positive definite)
-#'  correlation matrices, is specified for both the JAGS and NIMBLE engines.
+#'  When both prior arguments are omitted, \code{occumb()} uses its default prior
+#'  distributions. Specifically, each community mean (\code{Mu}) and shared effect
+#'  has a normal prior with mean 0 and standard deviation 2. Each between-species
+#'  standard deviation (\code{sigma}) has a half-normal prior with scale 1.
+#'  These priors apply to intercepts and slopes for all three parameters on their
+#'  respective link scales. Both engines use an LKJ(1) prior on the correlation
+#'  matrix (Lewandowski et al. 2009), uniform over all positive definite correlation
+#'  matrices.
+#'
+#'  The prior on a slope refers to a one-unit change in its covariate.
+#'  Consider centering and scaling continuous covariates before calling
+#'  \code{\link{occumbData}()}. Use the same means and standard deviations
+#'  when preparing new data for prediction.
+#'
+#'  Explicitly supplying either deprecated argument selects the legacy priors
+#'  for the entire model and issues a warning. The normal priors then have
+#'  precision \code{prior_prec} (inverse variance), and each \code{sigma}
+#'  has a uniform prior from 0 to \code{prior_ulim}. The values in the function
+#'  signature apply only to an omitted argument in this legacy mode.
+#'  To reproduce the former defaults, specify \code{prior_prec = 1e-4}
+#'  and \code{prior_ulim = 1e4}. Both arguments will be removed in a future release.
 #'
 #'  See \href{https://fukayak.github.io/occumb/articles/model_specification.html}{the package vignette}
 #'  for details on the model specifications in \code{occumb()}.
 #'
 #'  The \code{data} argument requires a dataset object to be generated using
-#'  \code{ocumbData()}; see the document of \code{\link{occumbData}()}.
+#'  \code{\link{occumbData}()}.
 #'
 #'  The model is fit using the \code{\link[jagsUI]{jags}()} function of the
 #'  \href{https://cran.r-project.org/package=jagsUI}{jagsUI} package (when
@@ -103,11 +114,10 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #' @param formula_psi_shared A right-hand side formula describing effects of
 #'        occupancy probability (\eqn{\psi}) that are common across species.
 #'        The intercept term is ignored (see Details).
-#' @param prior_prec Precision of normal prior distribution for the
-#'        community-level average of species-specific parameters and effects
-#'        common across species.
-#' @param prior_ulim Upper limit of uniform prior distribution for the
-#'        standard deviation of species-specific parameters.
+#' @param prior_prec Deprecated. Precision of the legacy normal priors.
+#'        Omit both prior arguments to use the current defaults.
+#' @param prior_ulim Deprecated. Upper bound of the legacy uniform priors.
+#'        See Details for the effect of specifying either argument.
 #' @param data A dataset supplied as an \code{\link{occumbData}} class object.
 #' @param n.chains Number of Markov chains to run.
 #' @param n.adapt Number of iterations to run in the JAGS adaptive phase.
@@ -183,8 +193,8 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #' # Note that replicate covariates can only be specified for theta and phi
 #' res7 <- occumb(formula_phi = ~ cov4, data = data)   # phi
 #' res8 <- occumb(formula_theta = ~ cov4, data = data) # theta
-#' # Specify the prior distribution and MCMC settings explicitly
-#' res9 <- occumb(data = data, prior_prec = 1E-2, prior_ulim = 1E2,
+#' # Specify MCMC settings explicitly
+#' res9 <- occumb(data = data,
 #'                n.chains = 1, n.burnin = 1000, n.thin = 1, n.iter = 2000)
 #' res10 <- occumb(data = data, parallel = TRUE, n.cores = 2) # Run MCMC in parallel
 #' }
@@ -209,9 +219,21 @@ occumb <- function(formula_phi = ~ 1,
   
   # Validate arguments
   engine <- match.arg(engine)
+  use_legacy_priors <- !missing(prior_prec) || !missing(prior_ulim)
   check_args_occumb(data, formula_phi, formula_theta, formula_psi,
                     formula_phi_shared, formula_theta_shared,
                     formula_psi_shared, prior_prec, prior_ulim)
+
+  if (use_legacy_priors) {
+    .Deprecated(old = "prior_prec and prior_ulim", msg = paste(
+      "The arguments 'prior_prec' and 'prior_ulim' are deprecated and will",
+      "be removed in a future release. Using the legacy priors for this fit.",
+      "Omit both arguments to use the new default priors."
+    ))
+  } else {
+    prior_prec <- 1 / 2^2
+    prior_ulim <- NULL
+  }
 
   # Set constants
   const <- set_const(data)
@@ -243,7 +265,8 @@ occumb <- function(formula_phi = ~ 1,
     writeLines(write_jags_model(margs$phi, margs$theta, margs$psi,
                                 margs$phi_shared,
                                 margs$theta_shared,
-                                margs$psi_shared), model)
+                                margs$psi_shared,
+                                use_legacy_priors = use_legacy_priors), model)
     
     # Run MCMC in JAGS
     fit <- run_jags(dat, inits, params, model,
@@ -268,7 +291,8 @@ occumb <- function(formula_phi = ~ 1,
                                      M_cov_theta        = M_cov$m_theta,
                                      M_cov_theta_shared = M_cov_shared$M_theta_shared,
                                      M_cov_psi          = M_cov$m_psi,
-                                     M_cov_psi_shared   = M_cov_shared$M_psi_shared)
+                                     M_cov_psi_shared   = M_cov_shared$M_psi_shared,
+                                     use_legacy_priors  = use_legacy_priors)
     model_file <- tempfile()
     writeLines(model_code, model_file)
 
@@ -300,7 +324,9 @@ occumb <- function(formula_phi = ~ 1,
       formula_psi_shared   = paste(as.character(formula_psi_shared),
                                    collapse = " "),
       prior_prec           = prior_prec,
-      prior_ulim           = prior_ulim
+      prior_ulim           = prior_ulim,
+      sigma_prior          = if (use_legacy_priors) "uniform" else "half-normal",
+      sigma_scale          = if (!use_legacy_priors) 1
     )
   )
   
@@ -462,8 +488,8 @@ set_data <- function(const, margs, prior_prec, prior_ulim) {
               m_phi      = margs$m_phi,
               m_theta    = margs$m_theta,
               m_psi      = margs$m_psi,
-              prior_prec = prior_prec,
-              prior_ulim = prior_ulim)
+              prior_prec = prior_prec)
+  if (!is.null(prior_ulim)) dat$prior_ulim <- prior_ulim
 
   if (margs$phi_shared) {
     dat$cov_phi_shared <- margs$cov_phi_shared
@@ -510,7 +536,10 @@ inits_code <- function(const, margs, dat) {
            "                           const$I, margs$M),",
            "         Mu       = stats::rnorm(margs$M, sd = 0.1),")
 
-  if (dat$prior_ulim > 10) {
+  if (is.null(dat$prior_ulim)) {
+    out <- c(out,
+             "         sigma    = stats::rlnorm(margs$M, sdlog = 0.1),")
+  } else if (dat$prior_ulim > 10) {
     out <- c(out,
              "         sigma    = stats::rnorm(margs$M, mean = 1, sd = 0.1),")
   } else {
@@ -576,10 +605,25 @@ run_jags <- function(dat, inits, params, model, phi_type, ...,
   fit
 }
 
+# JAGS and NIMBLE use different syntax for a normal truncated at zero.
+write_sigma_prior <- function(engine, use_legacy_priors) {
+  distribution <- if (use_legacy_priors) {
+    "dunif(0, prior_ulim)"
+  } else {
+    switch(engine,
+           JAGS = "dnorm(0, 1) T(0, )",
+           NIMBLE = "T(dnorm(0, tau = 1), 0, )")
+  }
+  c("    for (m in 1:M) {",
+    paste("        sigma[m] ~", distribution),
+    "    }", "")
+}
+
 # Auto-generate JAGS model code
 write_jags_model <- function(phi, theta, psi,
                              phi_shared, theta_shared, psi_shared,
-                             use_dloglik = rjags::jags.version() >= "5") {
+                             use_dloglik = rjags::jags.version() >= "5",
+                             use_legacy_priors = FALSE) {
 
   model <- readLines(system.file("jags",
                                  "occumb_template1.jags",
@@ -716,7 +760,8 @@ write_jags_model <- function(phi, theta, psi,
   model <- c(model,
              readLines(system.file("jags",
                                    "occumb_template5.jags",
-                                   package = "occumb")))
+                                   package = "occumb")),
+             write_sigma_prior("JAGS", use_legacy_priors))
 
   if (phi_shared)
     model <- c(model,

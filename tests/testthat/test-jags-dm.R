@@ -44,7 +44,7 @@ test_that("DIC is disabled and JAGS summaries use the restored draws", {
   run <- function(...) {
     set.seed(417)
     occumb(data = occumbData(y), n.chains = 2, n.iter = 60, n.thin = 2,
-           n.burnin = 20, prior_prec = 0.1, prior_ulim = 5, verbose = FALSE, ...)
+           n.burnin = 20, verbose = FALSE, ...)
   }
   expect_no_warning(obj <- run(store.data = TRUE))
   expect_no_warning(off <- run(DIC = FALSE))
@@ -88,7 +88,7 @@ test_that("Partially observed u and codaOnly work with zero-depth replicates", {
   data <- occumbData(y, site_cov = list(site = c(-1, 1)))
   set.seed(418)
   obj <- occumb(formula_phi = ~site, data = data, n.chains = 1, n.iter = 40,
-                n.burnin = 10, n.thin = 1, prior_prec = 0.1, prior_ulim = 5,
+                n.burnin = 10, n.thin = 1,
                 codaOnly = c("pi", "z"), store.data = TRUE, verbose = FALSE)
   f <- obj@fit
   expect_identical(f$data$y, y)

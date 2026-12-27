@@ -311,7 +311,10 @@ test_that("NIMBLE code is correct", {
     ans <- c(ans,
              readLines(system.file("nimble",
                                    "occumb_template5.nimble",
-                                   package = "occumb")))
+                                   package = "occumb")),
+             "    for (m in 1:M) {",
+             "        sigma[m] ~ T(dnorm(0, tau = 1), 0, )",
+             "    }", "")
     
     if (cases$phi_shared[i])
       ans <- c(ans,
@@ -600,18 +603,20 @@ test_that("NIMBLE model constructs a valid covariance matrix from sigma and rho"
   template5 <- readLines(system.file("nimble", "occumb_template5.nimble",
                                      package = "occumb"))
   # Prepend the opening lines of the model and the loop over species
-  code <- occumb:::to_model_code(c("{", "    for (i in 1:I) {", template5, "}"))
+  code <- occumb:::to_model_code(c("{", "    for (i in 1:I) {", template5,
+                                  write_sigma_prior("NIMBLE", FALSE), "}"))
   rho_index <- occumb:::make_rho_index(M)
   model <- suppressMessages(nimble::nimbleModel(
     code,
     constants = list(I = I, M = M, M_phi = 2, M_theta = 2, M_psi = 2,
                      m_phi = 1:2, m_theta = 2:3, m_psi = 3:4,
-                     rho_index = rho_index, prior_prec = 1, prior_ulim = 10)))
+                     rho_index = rho_index, prior_prec = 0.25)))
 
   set.seed(1)
   for (draw in 1:20) {
     sigma <- runif(M, 0, 10)
     model$sigma <- sigma
+    expect_equal(model$calculate("sigma"), sum(dnorm(sigma, log = TRUE) + log(2)))
     model$simulate("rho_chol")
     model$calculate(model$getDependencies(c("rho_chol", "sigma"),
                                           determOnly = TRUE))
