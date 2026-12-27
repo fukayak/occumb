@@ -113,6 +113,40 @@ test_that("predict evaluates transformed terms using the training sites", {
   }
 })
 
+test_that("predict preserves spline extrapolation warnings and uses the fitted basis", {
+  make_sites <- function(depth, habitat) {
+    occumbData(y = array(1L, c(2, length(depth), 2)),
+               site_cov = list(depth = depth, habitat = factor(habitat)))
+  }
+  depth <- 1:6
+  train <- make_sites(depth, rep(c("a", "b"), 3))
+  new_depth <- c(0L, 4L, 7L)
+  newdata <- make_sites(new_depth, rep("b", 3))
+  basis <- splines::bs(depth, df = 4)
+  expected_warnings <- capture_warnings(new_basis <- stats::predict(basis, new_depth))
+  expect_length(expected_warnings, 1L)
+
+  for (with_contrasts in c(FALSE, TRUE)) {
+    formula <- if (with_contrasts) {
+      ~ splines::bs(depth, df = 4) + C(habitat, "contr.sum")
+    } else {
+      ~ splines::bs(depth, df = 4)
+    }
+    fit <- fit_prediction_model(train, formula_psi = formula)
+    expect_no_warning(in_range <- predict_link_samples(fit, "psi", newdata = train))
+    expect_equal(in_range, predict_link_samples(fit, "psi"))
+
+    warnings <- capture_warnings(predicted <- predict_link_samples(fit, "psi", newdata = newdata))
+    expect_identical(warnings, expected_warnings)
+    design <- cbind(1, new_basis)
+    if (with_contrasts) design <- cbind(design, -1) # Level b under contr.sum
+    gamma <- fit@fit$sims.list$gamma
+    for (i in 1:2) {
+      expect_equal(predicted[, i, ], unname(gamma[, i, ] %*% t(design)))
+    }
+  }
+})
+
 test_that("predict scales replicate covariates on the fitted rows for each effect", {
   temperature <- matrix(c(10, 20, 30, 40), 2)
   train <- occumbData(y = array(1L, c(2, 2, 2)),
@@ -218,6 +252,28 @@ test_that("shared effects use species factor codes including unused training lev
   draws <- fit@fit$sims.list
   for (i in 1:2) {
     expect_equal(predicted[, i], draws$alpha[, i, 1] + 3 * draws$alpha_shared)
+  }
+})
+
+test_that("predict silently restores contrasts specified by C() in the formula", {
+  old_options <- options(contrasts = c("contr.treatment", "contr.poly"))
+  on.exit(options(old_options), add = TRUE)
+  make_sites <- function(habitat) {
+    occumbData(y = array(1L, c(2, length(habitat), 2)),
+               site_cov = list(habitat = factor(habitat)))
+  }
+  habitat <- c("a", "b", "c", "a")
+  train <- make_sites(habitat)
+  fit <- fit_prediction_model(train, formula_psi = ~ C(habitat, "contr.sum"))
+  original <- predict_link_samples(fit, "psi")
+  options(contrasts = c("contr.helmert", "contr.poly"))
+  for (legacy in c(FALSE, TRUE)) {
+    if (legacy) fit@occumb_args$contrasts <- NULL
+    for (sites in list(1:4, c(3, 2), 3L)) {
+      newdata <- make_sites(habitat[sites])
+      expect_no_warning(predicted <- predict_link_samples(fit, "psi", newdata = newdata))
+      expect_equal(as.numeric(predicted), as.numeric(original[, , sites]))
+    }
   }
 })
 

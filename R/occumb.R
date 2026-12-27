@@ -939,16 +939,23 @@ build_model_frame <- function(formula, data, formula_name, xlev = NULL,
   stats::model.frame(formula, data = data, na.action = fail_on_missing, xlev = xlev)
 }
 
-build_prediction_matrix <- function(formula, list_cov, training_covariates, formula_name,
+build_model_matrix <- function(terms, frame, saved_contrasts = NULL) {
+  # Ignoring a contrast here could change the meaning of fitted coefficients.
+  tryCatch(
+    stats::model.matrix(terms, data = frame, contrasts.arg = saved_contrasts),
+    warning = function(w) stop(conditionMessage(w), call. = FALSE)
+  )
+}
+
+build_prediction_matrix <- function(training_frame, list_cov, training_covariates, formula_name,
                                     saved_contrasts = NULL) {
   # The terms from the fitted frame retain the parameters of scale(), poly(), etc.
-  training_frame <- build_model_frame(formula, training_covariates, formula_name)
   training_terms <- stats::terms(training_frame)
   training_levels <- stats::.getXlevels(training_terms, training_frame)
 
   # Older fits rely on the training factors and the current contrasts option.
   if (is.null(saved_contrasts)) {
-    training_matrix <- stats::model.matrix(training_terms, data = training_frame)
+    training_matrix <- build_model_matrix(training_terms, training_frame)
     saved_contrasts <- attr(training_matrix, "contrasts")
   }
 
@@ -961,37 +968,37 @@ build_prediction_matrix <- function(formula, list_cov, training_covariates, form
                                  exclude = NULL)
     }
   }
-  prediction_frame <- build_model_frame(training_terms, list_cov, formula_name,
-                                        xlev = training_levels, is_newdata = TRUE)
-  stats::model.matrix(training_terms, data = prediction_frame,
-                      contrasts.arg = saved_contrasts)
+  prediction_frame <- withCallingHandlers(
+    build_model_frame(training_terms, list_cov, formula_name,
+                      xlev = training_levels, is_newdata = TRUE),
+    warning = function(w) {
+      # xlev drops contrasts set by C(). Only silence warnings for terms
+      # whose contrasts will be restored by model.matrix() below.
+      restored <- intersect(names(training_levels), names(saved_contrasts))
+      messages <- gettextf("contrasts dropped from factor %s", restored, domain = "R-stats")
+      if (is.null(conditionCall(w)) && conditionMessage(w) %in% messages) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  build_model_matrix(training_terms, prediction_frame, saved_contrasts)
 }
 
 set_design_matrix <- function(formula, list_cov, formula_name, omit_intercept = FALSE,
                               training_covariates = NULL, saved_contrasts = NULL) {
 
-  if (formula == ~ 1) {
-    return(invisible())
-  } else {
-    out <- tryCatch({
-      if (is.null(training_covariates)) {
-        frame <- build_model_frame(formula, list_cov, formula_name)
-        stats::model.matrix(stats::terms(frame), data = frame,
-                            contrasts.arg = saved_contrasts)
-      } else {
-        build_prediction_matrix(formula, list_cov, training_covariates, formula_name,
-                                saved_contrasts)
-      }
-    }, warning = function(w) {
-      formula_terms <- attr(stats::terms(formula), "variable")
+  if (formula == ~ 1) return(invisible())
 
-      invalid <- sapply(formula_terms, function(x) {
-          inherits(x, "call") &&
-            x[[1]] == "poly" &&
-            eval(parse(text = sprintf("is.character(list_cov$%s)", all.vars(x))))
-        }
-      )
-
+  # Warnings from the training data remain errors, including when rebuilding a fit.
+  training <- if (is.null(training_covariates)) list_cov else training_covariates
+  training_frame <- tryCatch(
+    build_model_frame(formula, training, formula_name),
+    warning = function(w) {
+      formula_terms <- attr(stats::terms(formula), "variables")
+      invalid <- vapply(formula_terms, function(term) {
+        is.call(term) && identical(term[[1]], quote(poly)) &&
+          any(vapply(training[all.vars(term)], is.character, logical(1)))
+      }, logical(1))
       if (any(invalid)) {
         stop(
           sprintf(
@@ -1000,10 +1007,15 @@ set_design_matrix <- function(formula, list_cov, formula_name, omit_intercept = 
           ),
           call. = FALSE
         )
-      } else {
-        stop(w, "\n", call. = FALSE)
       }
-    })
+      stop(conditionMessage(w), call. = FALSE)
+    }
+  )
+  out <- if (is.null(training_covariates)) {
+    build_model_matrix(stats::terms(training_frame), training_frame, saved_contrasts)
+  } else {
+    build_prediction_matrix(training_frame, list_cov, training_covariates, formula_name,
+                            saved_contrasts)
   }
 
   if (omit_intercept) {

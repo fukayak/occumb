@@ -67,3 +67,16 @@ test_that("non-finite values from transformations and interactions are rejected"
   expect_error(set_covariates(data, ~ x:z, ~ 1, "psi"),
                "formula_psi.*non-finite")
 })
+
+test_that("warnings during training and contrast application remain errors", {
+  data <- occumbData(y = array(1L, c(2, 6, 2)),
+                     site_cov = list(depth = 1:6, habitat = rep(c("a", "b", "c"), 2)))
+  expect_error(set_covariates(data, ~ poly(habitat, 2), ~ 1, "psi"),
+               "Numerical operations on character covariates 'habitat'")
+  expect_error(set_covariates(data, ~ splines::bs(depth, Boundary.knots = c(1, 5)),
+                              ~ 1, "psi"))
+
+  mismatched <- list(species = list(missing_term = "contr.sum"))
+  expect_error(set_covariates(data, ~ habitat, ~ 1, "psi", training_data = data,
+                              saved_contrasts = mismatched), "missing_term")
+})
