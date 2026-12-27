@@ -35,7 +35,18 @@ dm_grid_errors <- function(loglik) {
 dm_precision <- function(loglik) {
   product_term <- function(a, n) {
     k <- seq_len(n)
-    sum(log(a + (k - 1)) - log(k))
+    terms <- log(a + (k - 1)) - log(k)
+    # Kahan summation keeps the reference accurate even on platforms
+    # where sum() has no extended-precision accumulator.
+    total <- 0
+    compensation <- 0
+    for (term in terms) {
+      adjusted <- term - compensation
+      next_total <- total + adjusted
+      compensation <- (next_total - total) - adjusted
+      total <- next_total
+    }
+    total
   }
   shapes <- list(small = c(1e-6, 2e-6, 3e-6), ordinary = c(0.25, 2, 1),
                  large = c(1e16, 2e16, 3e16), mixed = c(1e-6, 1e12, 3))

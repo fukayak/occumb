@@ -1,14 +1,7 @@
-# NIMBLE's compiler resolves user distributions in the global environment.
-# Scope the registration and the generated simulation stub to this model.
-with_nimble_dm <- function(code) {
-  env <- globalenv()
-  if (nimble::isUserDefined("dOccumbDM") ||
-      exists("dOccumbDM", env, inherits = FALSE) ||
-      exists("rOccumbDM", env, inherits = FALSE)) {
-    stop("The name dOccumbDM or rOccumbDM is already in use.", call. = FALSE)
-  }
-  # These type declarations belong to NIMBLE's DSL, not base R. Construct
-  # the function only when fitting with NIMBLE, in the current process.
+with_nimble_dm <- local({
+  # Keep the quoted code outside the function so covr leaves NIMBLE's type
+  # declarations intact. Capture it here so it travels with the function
+  # when sent to parallel workers.
   definition <- quote(nimble::nimbleFunction(
     buildDerivs = list(run = list(ignore = "i")),
     run = function(x = double(1), shape = double(1), uvec = double(1),
@@ -48,20 +41,31 @@ with_nimble_dm <- function(code) {
       return(exp(lp))
     }
   ))
-  assign("dOccumbDM", eval(definition), envir = env)
-  on.exit({
-    if (nimble::isUserDefined("dOccumbDM")) {
-      nimble::deregisterDistributions("dOccumbDM", userEnv = env)
+
+  # NIMBLE's compiler resolves user distributions in the global environment.
+  # Scope the registration and the generated simulation stub to this model.
+  function(code) {
+    env <- globalenv()
+    if (nimble::isUserDefined("dOccumbDM") ||
+        exists("dOccumbDM", env, inherits = FALSE) ||
+        exists("rOccumbDM", env, inherits = FALSE)) {
+      stop("The name dOccumbDM or rOccumbDM is already in use.", call. = FALSE)
     }
-    bindings <- intersect(c("dOccumbDM", "rOccumbDM"), ls(env))
-    rm(list = bindings, envir = env)
-  })
-  # Every response is observed, including zero-depth replicates. NIMBLE's
-  # default simulation stub is sufficient and is removed on exit.
-  suppressMessages(nimble::registerDistributions(list(dOccumbDM = list(
-    BUGSdist = "dOccumbDM(shape, uvec, N)", discrete = TRUE,
-    types = c("value = double(1)", "shape = double(1)", "uvec = double(1)",
-              "N = double(0)")
-  )), userEnv = env, verbose = FALSE))
-  force(code)
-}
+    assign("dOccumbDM", eval(definition), envir = env)
+    on.exit({
+      if (nimble::isUserDefined("dOccumbDM")) {
+        nimble::deregisterDistributions("dOccumbDM", userEnv = env)
+      }
+      bindings <- intersect(c("dOccumbDM", "rOccumbDM"), ls(env))
+      rm(list = bindings, envir = env)
+    })
+    # Every response is observed, including zero-depth replicates. NIMBLE's
+    # default simulation stub is sufficient and is removed on exit.
+    suppressMessages(nimble::registerDistributions(list(dOccumbDM = list(
+      BUGSdist = "dOccumbDM(shape, uvec, N)", discrete = TRUE,
+      types = c("value = double(1)", "shape = double(1)", "uvec = double(1)",
+                "N = double(0)")
+    )), userEnv = env, verbose = FALSE))
+    force(code)
+  }
+})
