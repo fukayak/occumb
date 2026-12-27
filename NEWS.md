@@ -1,7 +1,7 @@
 # occumb (development version)
 * Fix a regression in `predict()` that caused occumb 1.2.0 through 1.3.0 to use the fitted covariates even when `newdata` was supplied. This could silently produce incorrect predictions or cause an error when predicting for more sites or replicates. Recompute affected predictions with the existing fit.
 * `predict()` now uses the training data to evaluate transformations such as `scale()`, `poly()`, and `splines::ns()` on `newdata`. Predictions for a site no longer depend on which other sites are supplied for these terms.
-* `predict()` now accepts character and factor covariates in `newdata` with reordered observations or a subset of the fitted levels. Factors must preserve the relative order of their levels.
+* `predict()` now accepts character and factor covariates in `newdata` with reordered observations or a subset of the fitted levels. Factors must preserve the relative order of their levels. `predict()` restores the full set of training levels for factors before evaluating terms such as `as.integer(h)` and `relevel(h, ref = "b")`.
 * `occumb()` now saves the contrasts used for each model matrix. Changing the R contrasts option after fitting no longer affects predictions from `predict()` or effect labels in `get_post_samples()` and `get_post_summary()`.
     * Earlier versions did not save the contrasts. Before using a model fitted with an earlier version, restore the `options(contrasts = ...)` setting used when fitting it.
 * `occumb()` and `predict()` now stop if a model formula produces missing or infinite values or a model matrix with the wrong number of rows. Earlier versions could silently drop rows and assign covariate values to the wrong observations.

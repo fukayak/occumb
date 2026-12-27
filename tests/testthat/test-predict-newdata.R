@@ -187,6 +187,40 @@ test_that("predict accepts subsets of species, site and replicate categories", {
                "habitat: b, a \\(newdata\\); c, a, b \\(fitted data\\)")
 })
 
+test_that("predict restores factor levels before evaluating formula terms", {
+  make_sites <- function(habitat) {
+    occumbData(y = array(1L, c(2, length(habitat), 2)),
+               site_cov = list(habitat = habitat))
+  }
+  habitat <- factor(c("a", "b", "c", "a"), levels = c("b", "c", "a"))
+  train <- make_sites(habitat)
+  for (formula in list(~ as.integer(habitat), ~ relevel(habitat, ref = "b"))) {
+    fit <- fit_prediction_model(train, formula_psi = formula)
+    original <- predict_link_samples(fit, "psi")
+    for (sites in list(c(1, 3), 1L)) {
+      new_habitat <- droplevels(habitat[sites])
+      newdata <- make_sites(new_habitat)
+      predicted <- predict_link_samples(fit, "psi", newdata = newdata)
+      expect_equal(as.numeric(predicted), as.numeric(original[, , sites]))
+      expect_identical(newdata@site_cov$habitat, new_habitat)
+    }
+  }
+})
+
+test_that("shared effects use species factor codes including unused training levels", {
+  make_species <- function(guild) {
+    occumbData(y = array(1L, c(2, 2, 2)), spec_cov = list(guild = guild))
+  }
+  train <- make_species(factor(c("a", "c"), levels = c("a", "b", "c")))
+  fit <- fit_prediction_model(train, formula_phi_shared = ~ as.integer(guild))
+  newdata <- make_species(factor(c("c", "c")))
+  predicted <- predict_link_samples(fit, "phi", newdata = newdata)
+  draws <- fit@fit$sims.list
+  for (i in 1:2) {
+    expect_equal(predicted[, i], draws$alpha[, i, 1] + 3 * draws$alpha_shared)
+  }
+})
+
 test_that("predict uses the factor contrasts from the training data", {
   make_sites <- function(habitat) {
     occumbData(y = array(1L, c(2, length(habitat), 2)),

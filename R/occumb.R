@@ -952,9 +952,14 @@ build_prediction_matrix <- function(formula, list_cov, training_covariates, form
     saved_contrasts <- attr(training_matrix, "contrasts")
   }
 
-  # Resetting levels in model.frame() would otherwise drop these with a warning.
-  for (i in seq_along(list_cov)) {
-    if (is.factor(list_cov[[i]])) attr(list_cov[[i]], "contrasts") <- NULL
+  # model.frame() applies xlev after evaluating terms such as as.integer(h).
+  # Rebuilding the factors first also drops any contrasts supplied in newdata.
+  for (name in names(list_cov)) {
+    if (is.factor(list_cov[[name]])) {
+      list_cov[[name]] <- factor(list_cov[[name]],
+                                 levels = levels(training_covariates[[name]]),
+                                 exclude = NULL)
+    }
   }
   prediction_frame <- build_model_frame(training_terms, list_cov, formula_name,
                                         xlev = training_levels, is_newdata = TRUE)
