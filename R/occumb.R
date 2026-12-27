@@ -947,6 +947,16 @@ build_model_matrix <- function(terms, frame, saved_contrasts = NULL) {
   )
 }
 
+append_covariates <- function(training_covariates, new_covariates) {
+  append_values <- function(training, new) {
+    if (!is.factor(training)) return(c(training, new))
+    # c() converts factors to integers in R < 4.1.
+    factor(c(as.character(training), as.character(new)), levels = levels(training),
+           exclude = NULL)
+  }
+  Map(append_values, training_covariates[names(new_covariates)], new_covariates)
+}
+
 build_prediction_matrix <- function(training_frame, list_cov, training_covariates, formula_name,
                                     saved_contrasts = NULL) {
   # The terms from the fitted frame retain the parameters of scale(), poly(), etc.
@@ -968,6 +978,15 @@ build_prediction_matrix <- function(training_frame, list_cov, training_covariate
                                  exclude = NULL)
     }
   }
+
+  # Characters carry no levels, so terms such as factor(h) need the training
+  # values. Putting them first also keeps levels based on order of appearance.
+  used_covariates <- training_covariates[all.vars(training_terms)]
+  uses_character <- any(vapply(used_covariates, is.character, logical(1)))
+  if (uses_character) {
+    list_cov <- append_covariates(training_covariates, list_cov)
+  }
+
   prediction_frame <- withCallingHandlers(
     build_model_frame(training_terms, list_cov, formula_name,
                       xlev = training_levels, is_newdata = TRUE),
@@ -981,7 +1000,16 @@ build_prediction_matrix <- function(training_frame, list_cov, training_covariate
       }
     }
   )
-  build_model_matrix(training_terms, prediction_frame, saved_contrasts)
+  out <- build_model_matrix(training_terms, prediction_frame, saved_contrasts)
+
+  if (uses_character) {
+    # Subsetting the matrix drops its contrasts attribute.
+    matrix_contrasts <- attr(out, "contrasts")
+    out <- out[-seq_len(nrow(training_frame)), , drop = FALSE]
+    attr(out, "contrasts") <- matrix_contrasts
+  }
+
+  out
 }
 
 set_design_matrix <- function(formula, list_cov, formula_name, omit_intercept = FALSE,

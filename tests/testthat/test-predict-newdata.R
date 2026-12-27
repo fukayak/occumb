@@ -297,3 +297,65 @@ test_that("predict uses the factor contrasts from the training data", {
   expect_equal(predict_link_samples(fit, "psi", newdata = single)[, , 1], original[, , 2])
   expect_identical(attr(train@site_cov$habitat, "contrasts"), "contr.sum")
 })
+
+test_that("predict evaluates character covariates using all training levels", {
+  make_sites <- function(habitat) {
+    occumbData(y = array(1L, c(2, length(habitat), 2)),
+               site_cov = list(habitat = habitat))
+  }
+  habitat <- c("b", "a", "c", "a")
+  train <- make_sites(habitat)
+  formulas <- list(~ as.integer(factor(habitat)),
+                   ~ C(habitat, "contr.sum"),
+                   ~ relevel(factor(habitat), ref = "b"),
+                   ~ as.integer(factor(habitat, levels = unique(habitat))))
+  for (formula in formulas) {
+    fit <- fit_prediction_model(train, formula_psi = formula)
+    original <- predict_link_samples(fit, "psi")
+    for (sites in list(4:1, c(3, 2), 3L)) {
+      newdata <- make_sites(habitat[sites])
+      expect_no_warning(predicted <- predict_link_samples(fit, "psi", newdata = newdata))
+      expect_identical(dim(predicted), c(40L, 2L, length(sites)))
+      expect_equal(as.numeric(predicted), as.numeric(original[, , sites]))
+    }
+  }
+})
+
+test_that("shared effects evaluate character covariates using all training levels", {
+  make_data <- function(guild, method) {
+    occumbData(y = array(1L, c(2, dim(method))),
+               spec_cov = list(guild = guild), repl_cov = list(method = method))
+  }
+  method <- matrix(c("y", "x", "z", "x"), 2)
+  train <- make_data(c("b", "a"), method)
+  fit <- fit_prediction_model(train, formula_phi_shared = ~ as.integer(factor(guild)),
+                              formula_theta_shared = ~ as.integer(factor(method)))
+  newdata <- make_data(c("b", "b"), method[1, 2, drop = FALSE])
+  phi <- predict_link_samples(fit, "phi", newdata = newdata)
+  theta <- predict_link_samples(fit, "theta", newdata = newdata)
+  draws <- fit@fit$sims.list
+  for (i in 1:2) {
+    expect_equal(phi[, i], draws$alpha[, i, 1] + 2 * draws$alpha_shared)
+    expect_equal(theta[, i, 1, 1], draws$beta[, i, 1] + 3 * draws$beta_shared)
+  }
+})
+
+test_that("predict combines character, factor and scaled covariates", {
+  make_sites <- function(habitat, soil, depth) {
+    occumbData(y = array(1L, c(2, length(depth), 2)),
+               site_cov = list(habitat = habitat, soil = soil, depth = depth))
+  }
+  habitat <- c("a", "b", "c", "a", "b")
+  soil <- factor(c("wet", "dry", "dry", "wet", "wet"), levels = c("wet", "dry"))
+  depth <- c(10, 20, 30, 40, 60)
+  train <- make_sites(habitat, soil, depth)
+  fit <- fit_prediction_model(
+    train, formula_psi = ~ as.integer(factor(habitat)) + soil + scale(depth)
+  )
+  original <- predict_link_samples(fit, "psi")
+  for (sites in list(5:1, c(3, 1), 3L)) {
+    newdata <- make_sites(habitat[sites], droplevels(soil[sites]), depth[sites])
+    predicted <- predict_link_samples(fit, "psi", newdata = newdata)
+    expect_equal(as.numeric(predicted), as.numeric(original[, , sites]))
+  }
+})
