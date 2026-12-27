@@ -2,6 +2,58 @@
 
 ## occumb (development version)
 
+- Fix a regression in
+  [`predict()`](https://rdrr.io/r/stats/predict.html) that caused occumb
+  1.2.0 through 1.3.0 to use the fitted covariates even when `newdata`
+  was supplied. This could silently produce incorrect predictions or
+  cause an error when predicting for more sites or replicates. Recompute
+  affected predictions with the existing fit.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) now uses the
+  training data to evaluate transformations such as
+  [`scale()`](https://rdrr.io/r/base/scale.html),
+  [`poly()`](https://rdrr.io/r/stats/poly.html), and
+  [`splines::ns()`](https://rdrr.io/r/splines/ns.html) on `newdata`.
+  Predictions for a site no longer depend on which other sites are
+  supplied for these terms.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) now accepts
+  character and factor covariates in `newdata` with reordered
+  observations or a subset of the fitted levels. Factors must preserve
+  the relative order of their levels.
+  [`predict()`](https://rdrr.io/r/stats/predict.html) restores the full
+  set of training levels for factors before evaluating terms such as
+  `as.integer(h)` and `relevel(h, ref = "b")`. Terms that convert
+  character covariates, such as `as.integer(factor(h))` and
+  `C(h, "contr.sum")`, are also evaluated using all the training levels.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) now restores
+  contrasts specified in the formula with terms such as
+  `C(h, "contr.sum")` without reporting that they were dropped. It also
+  returns predictions with a warning when
+  [`splines::bs()`](https://rdrr.io/r/splines/bs.html) extrapolates
+  beyond the boundary knots.
+- [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+  now saves the contrasts used for each model matrix. Changing the R
+  contrasts option after fitting no longer affects predictions from
+  [`predict()`](https://rdrr.io/r/stats/predict.html) or effect labels
+  in
+  [`get_post_samples()`](https://fukayak.github.io/occumb/dev/reference/get_posterior.md)
+  and
+  [`get_post_summary()`](https://fukayak.github.io/occumb/dev/reference/get_posterior.md).
+  - Earlier versions did not save the contrasts. Before using a model
+    fitted with an earlier version, restore the
+    `options(contrasts = ...)` setting used when fitting it.
+- [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+  and [`predict()`](https://rdrr.io/r/stats/predict.html) now stop if a
+  model formula produces missing or infinite values or a model matrix
+  with the wrong number of rows. Earlier versions could silently drop
+  rows and assign covariate values to the wrong observations.
+  - If the problem affected the training data, correct the formula or
+    data and refit the model.
+    [`get_post_samples()`](https://fukayak.github.io/occumb/dev/reference/get_posterior.md)
+    and
+    [`get_post_summary()`](https://fukayak.github.io/occumb/dev/reference/get_posterior.md)
+    also stop if they detect this problem in an existing fit. If only
+    `newdata` was affected, correct it and repeat the prediction with
+    the existing fit.
 - Fix an error that could stop
   [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
   with JAGS 5 (“Non positive definite matrix in call to logdet”). The

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9003</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9005</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,7 +40,22 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="occumb-development-version">occumb (development version)<a class="anchor" aria-label="anchor" href="#occumb-development-version"></a></h2>
-<ul><li>Fix an error that could stop <code><a href="../reference/occumb.html">occumb()</a></code> with JAGS 5 (“Non positive definite matrix in call to logdet”). The multivariate normal distribution of species-specific effects in the JAGS model is now expressed as an equivalent product of univariate conditional normal distributions. The model and prior distributions for the JAGS engine are unchanged.</li>
+<ul><li>Fix a regression in <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> that caused occumb 1.2.0 through 1.3.0 to use the fitted covariates even when <code>newdata</code> was supplied. This could silently produce incorrect predictions or cause an error when predicting for more sites or replicates. Recompute affected predictions with the existing fit.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> now uses the training data to evaluate transformations such as <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code>, <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, and <code><a href="https://rdrr.io/r/splines/ns.html" class="external-link">splines::ns()</a></code> on <code>newdata</code>. Predictions for a site no longer depend on which other sites are supplied for these terms.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> now accepts character and factor covariates in <code>newdata</code> with reordered observations or a subset of the fitted levels. Factors must preserve the relative order of their levels. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> restores the full set of training levels for factors before evaluating terms such as <code>as.integer(h)</code> and <code>relevel(h, ref = "b")</code>. Terms that convert character covariates, such as <code>as.integer(factor(h))</code> and <code>C(h, "contr.sum")</code>, are also evaluated using all the training levels.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> now restores contrasts specified in the formula with terms such as <code>C(h, "contr.sum")</code> without reporting that they were dropped. It also returns predictions with a warning when <code><a href="https://rdrr.io/r/splines/bs.html" class="external-link">splines::bs()</a></code> extrapolates beyond the boundary knots.</li>
+<li>
+<code><a href="../reference/occumb.html">occumb()</a></code> now saves the contrasts used for each model matrix. Changing the R contrasts option after fitting no longer affects predictions from <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> or effect labels in <code><a href="../reference/get_posterior.html">get_post_samples()</a></code> and <code><a href="../reference/get_posterior.html">get_post_summary()</a></code>.
+<ul><li>Earlier versions did not save the contrasts. Before using a model fitted with an earlier version, restore the <code>options(contrasts = ...)</code> setting used when fitting it.</li>
+</ul></li>
+<li>
+<code><a href="../reference/occumb.html">occumb()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> now stop if a model formula produces missing or infinite values or a model matrix with the wrong number of rows. Earlier versions could silently drop rows and assign covariate values to the wrong observations.
+<ul><li>If the problem affected the training data, correct the formula or data and refit the model. <code><a href="../reference/get_posterior.html">get_post_samples()</a></code> and <code><a href="../reference/get_posterior.html">get_post_summary()</a></code> also stop if they detect this problem in an existing fit. If only <code>newdata</code> was affected, correct it and repeat the prediction with the existing fit.</li>
+</ul></li>
+<li>Fix an error that could stop <code><a href="../reference/occumb.html">occumb()</a></code> with JAGS 5 (“Non positive definite matrix in call to logdet”). The multivariate normal distribution of species-specific effects in the JAGS model is now expressed as an equivalent product of univariate conditional normal distributions. The model and prior distributions for the JAGS engine are unchanged.</li>
 <li>Change the default priors in <code><a href="../reference/occumb.html">occumb()</a></code>. Refitting the same data can change posterior estimates. Community means and shared effects now have normal priors with mean 0 and standard deviation 2. Between-species standard deviations have half-normal priors with scale 1. Consider centering and scaling continuous covariates before creating the data object. With these priors NIMBLE uses a slice sampler for each <code>sigma</code> and retains the Barker sampler for <code>Mu</code>.
 <ul><li>Deprecate <code>prior_prec</code> and <code>prior_ulim</code>. Explicitly supplying either argument still selects the legacy priors and issues a warning. Use <code>prior_prec = 1e-4, prior_ulim = 1e4</code> to reproduce the former defaults. Both arguments will be removed in a future release.</li>
 </ul></li>

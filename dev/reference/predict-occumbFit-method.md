@@ -79,3 +79,15 @@ vignette](https://fukayak.github.io/occumb/articles/model_specification.html)
 for details). When providing `newdata`, it must thus be assumed that the
 set of species contained in `newdata` is the same as that of the data
 being fitted.
+
+For terms such as `scale(x)`, `poly(x, 2)`, and
+`splines::ns(x, df = 3)`,
+[`predict()`](https://rdrr.io/r/stats/predict.html) uses the centering
+and scaling constants, polynomial basis, or spline knots derived from
+the data used to fit the model.
+
+Character and factor covariates in `newdata` may contain any subset of
+the fitted levels, including a single level. Values may appear in any
+order. For factors, the order of the levels returned by
+[`levels()`](https://rdrr.io/r/base/levels.html) must be consistent with
+their order in the fitted data.
