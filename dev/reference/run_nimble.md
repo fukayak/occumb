@@ -15,6 +15,7 @@ run_nimble(
   params,
   model_code_strings,
   model_file,
+  phi_type,
   n.chains,
   n.iter,
   n.burnin,
@@ -52,6 +53,10 @@ run_nimble(
 
   A string identifying the model file (kept for compatibility with other
   engines); stored in the returned object.
+
+- phi_type:
+
+  Indexing of `phi` in the model (`i`, `ij`, or `ijk`).
 
 - n.chains:
 

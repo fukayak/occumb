@@ -244,36 +244,29 @@ The following table summarizes the covariate types accepted by each
 ## Prior distributions
 
 A hierarchical prior distribution is specified for the species-specific
-effects `alpha`, `beta`, and `gamma`. Specifically, the vector of these
-effects is assumed to follow a multivariate normal distribution, and a
-prior distribution is specified for the elements of its mean vector `Mu`
-and covariance matrix `Sigma`. The element values of `Mu` and `Sigma`
-are estimated from the data; as these hyperparameters summarize the
-variation in species-specific effects at the community level, their
-estimates may be of interest in assessing e.g., whether covariates have
-a consistent effect on a wide range of species.
+effects `alpha`, `beta`, and `gamma`. The vector of effects for each
+species follows a multivariate normal distribution with mean vector `Mu`
+and covariance matrix `Sigma`. Together, these parameters describe how
+the effects vary across species.
 
-For each element of `Mu`, a normal prior distribution with a mean of 0
-and precision (i.e., the inverse of the variance) `prior_prec` is
-specified. The `prior_prec` value is determined by the `prior_prec`
-argument of the
-[`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
-function, which by default is set to a small value of `1e-4` to specify
-vague priors.
+The following default priors are used for intercepts and slopes on the
+log scale for `phi` and the logit scale for `theta` and `psi`.
 
-`Sigma` is decomposed into the elements of standard deviation `sigma`
-and correlation coefficient `rho`, each of which is specified by a
-different vague prior. Specifically, a uniform prior distribution with a
-lower limit of 0 and an upper limit of `prior_ulim` is specified for
-`sigma`, and a uniform prior with a lower limit of −1 and an upper limit
-of 1 is set for `rho`. The value of `prior_ulim` is determined by the
-`prior_ulim` argument of the
-[`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
-function and is set to `1e4` by default.
+- Each element of `Mu` and each shared effect (`alpha_shared`,
+  `beta_shared`, `gamma_shared`) has a normal prior with mean 0 and
+  standard deviation 2.
+- Each between-species standard deviation `sigma` has a half-normal
+  prior with scale 1, the distribution of the absolute value of a
+  standard normal random variable.
+- The correlation matrix has an LKJ(1) prior, uniform over positive
+  definite correlation matrices. The pairwise correlations `rho` are
+  entries of this matrix.
 
-For each of the shared effects `alpha_shared`, `beta_shared`, and
-`gamma_shared`, a normal prior distribution with mean 0 and precision
-`prior_prec` is specified.
+These default priors have been used since version 2.0.0. Earlier
+versions used normal and uniform prior distributions controlled by the
+`prior_prec` and `prior_ulim` arguments. These arguments are retained
+for backward compatibility but are deprecated and will be removed in a
+future release.
 
 ## After all, which are the relevant parameters?
 

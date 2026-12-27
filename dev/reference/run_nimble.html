@@ -13,7 +13,7 @@ jagsUI-style fit object."><meta name="robots" content="noindex"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9001</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,6 +61,7 @@ posterior samples, and returns an object compatible with the
 <span>  <span class="va">params</span>,</span>
 <span>  <span class="va">model_code_strings</span>,</span>
 <span>  <span class="va">model_file</span>,</span>
+<span>  <span class="va">phi_type</span>,</span>
 <span>  <span class="va">n.chains</span>,</span>
 <span>  <span class="va">n.iter</span>,</span>
 <span>  <span class="va">n.burnin</span>,</span>
@@ -99,6 +100,11 @@ converted to <code>nimbleCode</code>.</p></dd>
 <dt id="arg-model-file">model_file<a class="anchor" aria-label="anchor" href="#arg-model-file"></a></dt>
 <dd><p>A string identifying the model file (kept for compatibility
 with other engines); stored in the returned object.</p></dd>
+
+
+<dt id="arg-phi-type">phi_type<a class="anchor" aria-label="anchor" href="#arg-phi-type"></a></dt>
+<dd><p>Indexing of <code>phi</code> in the model (<code>i</code>, <code>ij</code>,
+or <code>ijk</code>).</p></dd>
 
 
 <dt id="arg-n-chains">n.chains<a class="anchor" aria-label="anchor" href="#arg-n-chains"></a></dt>

@@ -65,13 +65,13 @@ occumb(
 
 - prior_prec:
 
-  Precision of normal prior distribution for the community-level average
-  of species-specific parameters and effects common across species.
+  Deprecated. Precision of the legacy normal priors. Omit both prior
+  arguments to use the current defaults.
 
 - prior_ulim:
 
-  Upper limit of uniform prior distribution for the standard deviation
-  of species-specific parameters.
+  Deprecated. Upper bound of the legacy uniform priors. See Details for
+  the effect of specifying either argument.
 
 - data:
 
@@ -115,8 +115,10 @@ occumb(
 
   Additional arguments passed to the MCMC engine function. When
   `engine = "JAGS"`, these are passed to
-  [`jags()`](https://kenkellner.com/jagsUI/reference/jags.html). When
-  `engine = "NIMBLE"`, the following arguments are accepted:
+  [`jags()`](https://kenkellner.com/jagsUI/reference/jags.html). DIC is
+  not calculated. If `DIC = TRUE` is supplied, `occumb()` issues a
+  warning and ignores the argument. When `engine = "NIMBLE"`, the
+  following arguments are accepted:
 
   `n.cores`
 
@@ -183,24 +185,34 @@ or `repl_cov` slots in the dataset object provided with the `data`
 argument. Covariates are modeled using the log link function for
 \\\phi\\ and logit link function for \\\theta\\ and \\\psi.\\
 
-The two arguments, `prior_prec` and `prior_ulim`, control the prior
-distribution of parameters. For the community-level average of
-species-specific effects and effects common across species, a normal
-prior distribution with a mean of 0 and precision (i.e., the inverse of
-the variance) `prior_prec` is specified. For the standard deviation of
-species-specific effects, a uniform prior distribution with a lower
-limit of zero and an upper limit of `prior_ulim` is specified. For the
-correlation matrix of species-specific effects, an LKJ(1) prior
-distribution (Lewandowski et al. 2009), which is uniform over all valid
-(i.e., positive definite) correlation matrices, is specified for both
-the JAGS and NIMBLE engines.
+When both prior arguments are omitted, `occumb()` uses its default prior
+distributions. Specifically, each community mean (`Mu`) and shared
+effect has a normal prior with mean 0 and standard deviation 2. Each
+between-species standard deviation (`sigma`) has a half-normal prior
+with scale 1. These priors apply to intercepts and slopes for all three
+parameters on their respective link scales. Both engines use an LKJ(1)
+prior on the correlation matrix (Lewandowski et al. 2009), uniform over
+all positive definite correlation matrices.
+
+The prior on a slope refers to a one-unit change in its covariate.
+Consider centering and scaling continuous covariates before calling
+[`occumbData()`](https://fukayak.github.io/occumb/dev/reference/occumbData.md).
+Use the same means and standard deviations when preparing new data for
+prediction.
+
+Explicitly supplying either deprecated argument selects the legacy
+priors for the entire model and issues a warning. The normal priors then
+have precision `prior_prec` (inverse variance), and each `sigma` has a
+uniform prior from 0 to `prior_ulim`. The values in the function
+signature apply only to an omitted argument in this legacy mode. To
+reproduce the former defaults, specify `prior_prec = 1e-4` and
+`prior_ulim = 1e4`. Both arguments will be removed in a future release.
 
 See [the package
 vignette](https://fukayak.github.io/occumb/articles/model_specification.html)
 for details on the model specifications in `occumb()`.
 
 The `data` argument requires a dataset object to be generated using
-`ocumbData()`; see the document of
 [`occumbData()`](https://fukayak.github.io/occumb/dev/reference/occumbData.md).
 
 The model is fit using the
@@ -211,6 +223,22 @@ of the [jagsUI](https://cran.r-project.org/package=jagsUI) package (when
 `engine = “NIMBLE”`), where Markov chain Monte Carlo (MCMC) methods are
 used to obtain posterior samples of the parameters and latent variables.
 A set of random initial values is used to perform an MCMC run.
+
+Both engines integrate out the latent gamma variable \\r\\ using a
+Dirichlet-multinomial likelihood. For each saved draw, \\\pi\\ is
+sampled from its conditional posterior given \\\phi\\, \\u\\ and the
+observed counts.
+
+The jagsUI package provides a
+[method](https://kenkellner.com/jagsUI/reference/update.html) for the
+[`stats::update()`](https://rdrr.io/r/stats/update.html) generic
+function. However, updating models fitted with `occumb()` is not
+supported. Applying [`update()`](https://rdrr.io/r/stats/update.html) to
+the underlying jagsUI object bypasses the reconstruction of posterior
+samples of `pi` required by
+[`gof()`](https://fukayak.github.io/occumb/dev/reference/gof.md). To
+obtain additional posterior samples, refit the model with `occumb()`
+using a larger value of `n.iter`.
 
 ## References
 
@@ -251,9 +279,9 @@ res0 <- occumb(data = data)
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 35
-#>    Total graph size: 189
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 19
+#>    Total graph size: 313
 #> 
 #> Initializing model
 #> 
@@ -282,9 +310,9 @@ res1 <- occumb(formula_psi = ~ cov2, data = data)        # Continuous covariate
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 42
-#>    Total graph size: 253
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 26
+#>    Total graph size: 376
 #> 
 #> Initializing model
 #> 
@@ -311,9 +339,9 @@ res2 <- occumb(formula_psi = ~ cov3, data = data)        # Categorical covariate
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 42
-#>    Total graph size: 253
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 26
+#>    Total graph size: 376
 #> 
 #> Initializing model
 #> 
@@ -340,9 +368,9 @@ res3 <- occumb(formula_psi = ~ cov2 * cov3, data = data) # Interaction
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 59
-#>    Total graph size: 393
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 43
+#>    Total graph size: 516
 #> 
 #> Initializing model
 #> 
@@ -371,9 +399,9 @@ res4 <- occumb(formula_phi_shared = ~ cov1, data = data)   # phi
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 36
-#>    Total graph size: 197
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 20
+#>    Total graph size: 321
 #> 
 #> Initializing model
 #> 
@@ -400,9 +428,9 @@ res5 <- occumb(formula_theta_shared = ~ cov1, data = data) # theta
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 36
-#>    Total graph size: 197
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 20
+#>    Total graph size: 321
 #> 
 #> Initializing model
 #> 
@@ -429,9 +457,9 @@ res6 <- occumb(formula_psi_shared = ~ cov1, data = data)   # psi
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 36
-#>    Total graph size: 197
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 20
+#>    Total graph size: 321
 #> 
 #> Initializing model
 #> 
@@ -460,9 +488,9 @@ res7 <- occumb(formula_phi = ~ cov4, data = data)   # phi
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 42
-#>    Total graph size: 267
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 26
+#>    Total graph size: 420
 #> 
 #> Initializing model
 #> 
@@ -489,9 +517,9 @@ res8 <- occumb(formula_theta = ~ cov4, data = data) # theta
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 42
-#>    Total graph size: 271
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 26
+#>    Total graph size: 394
 #> 
 #> Initializing model
 #> 
@@ -508,8 +536,8 @@ res8 <- occumb(formula_theta = ~ cov4, data = data) # theta
 #> Calculating statistics....... 
 #> 
 #> Done. 
-# Specify the prior distribution and MCMC settings explicitly
-res9 <- occumb(data = data, prior_prec = 1E-2, prior_ulim = 1E2,
+# Specify MCMC settings explicitly
+res9 <- occumb(data = data,
                n.chains = 1, n.burnin = 1000, n.thin = 1, n.iter = 2000)
 #> 
 #> Processing function input....... 
@@ -520,9 +548,9 @@ res9 <- occumb(data = data, prior_prec = 1E-2, prior_ulim = 1E2,
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 35
-#>    Total graph size: 189
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 19
+#>    Total graph size: 313
 #> 
 #> Initializing model
 #> 

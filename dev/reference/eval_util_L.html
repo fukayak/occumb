@@ -9,7 +9,7 @@ species diversity assessment by using Monte Carlo integration."><meta name="robo
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9001</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -202,9 +202,9 @@ and Evolution</em> <strong>13</strong>:183–193.
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Resolving undeclared variables</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Allocating nodes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Graph information:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Fully observed stochastic nodes: 4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Unobserved stochastic nodes: 269</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Total graph size: 945</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Fully observed stochastic nodes: 84</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Unobserved stochastic nodes: 109</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Total graph size: 1668</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Initializing model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -227,15 +227,15 @@ and Evolution</em> <strong>13</strong>:183–193.
 <span class="r-in"><span><span class="op">(</span><span class="va">util1</span> <span class="op">&lt;-</span> <span class="fu">eval_util_L</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/expand.grid.html" class="external-link">expand.grid</a></span><span class="op">(</span>K <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, N <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1E3</span>, <span class="fl">1E4</span>, <span class="fl">1E5</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                      <span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   K     N  Utility</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1 1e+03 19.94836</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2 1e+03 19.99907</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 3 1e+03 19.99967</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 1 1e+04 19.98955</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 2 1e+04 19.99825</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 3 1e+04 19.99976</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7 1 1e+05 19.99051</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8 2 1e+05 19.99863</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9 3 1e+05 19.99975</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1 1e+03 19.68899</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 2 1e+03 19.98723</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 3 1e+03 19.99882</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 1 1e+04 19.73274</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 2 1e+04 19.99020</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 3 1e+04 19.99837</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 1 1e+05 19.72129</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 2 1e+05 19.99062</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9 3 1e+05 19.99925</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># K and N values under specified budget and cost</span></span></span>
 <span class="r-in"><span><span class="op">(</span><span class="va">util2</span> <span class="op">&lt;-</span> <span class="fu">eval_util_L</span><span class="op">(</span><span class="fu"><a href="list_cond_L.html">list_cond_L</a></span><span class="op">(</span>budget <span class="op">=</span> <span class="fl">1E5</span>,</span></span>
@@ -244,12 +244,12 @@ and Evolution</em> <strong>13</strong>:183–193.
 <span class="r-in"><span>                                  <span class="va">fit</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                      <span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   budget lambda1 lambda2 K          N  Utility</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1e+05    0.01    5000 1 4500000.00 19.98825</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1e+05    0.01    5000 2 2000000.00 19.99888</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1e+05    0.01    5000 3 1166666.67 19.99987</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1e+05    0.01    5000 4  750000.00 19.99987</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1e+05    0.01    5000 5  500000.00 20.00000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  1e+05    0.01    5000 6  333333.33 20.00000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1e+05    0.01    5000 1 4500000.00 19.73212</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1e+05    0.01    5000 2 2000000.00 19.99063</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1e+05    0.01    5000 3 1166666.67 19.99837</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1e+05    0.01    5000 4  750000.00 19.99975</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1e+05    0.01    5000 5  500000.00 19.99987</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  1e+05    0.01    5000 6  333333.33 19.99987</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7  1e+05    0.01    5000 7  214285.71 20.00000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 8  1e+05    0.01    5000 8  125000.00 20.00000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9  1e+05    0.01    5000 9   55555.56 20.00000</span>
@@ -262,11 +262,11 @@ and Evolution</em> <strong>13</strong>:183–193.
 <span class="r-in"><span>                                  K <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                      <span class="va">fit</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   budget lambda1 lambda2 K       N  Utility</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1e+05    0.01    5000 1 4500000 19.98937</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1e+05    0.01    5000 2 2000000 19.99912</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1e+05    0.01    5000 3 1166667 20.00000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1e+05    0.01    5000 4  750000 20.00000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1e+05    0.01    5000 5  500000 20.00000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1e+05    0.01    5000 1 4500000 19.74162</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1e+05    0.01    5000 2 2000000 19.98800</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1e+05    0.01    5000 3 1166667 19.99912</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1e+05    0.01    5000 4  750000 19.99987</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1e+05    0.01    5000 5  500000 19.99987</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># theta and phi values supplied</span></span></span>
 <span class="r-in"><span><span class="op">(</span><span class="va">util4</span> <span class="op">&lt;-</span> <span class="fu">eval_util_L</span><span class="op">(</span><span class="fu"><a href="list_cond_L.html">list_cond_L</a></span><span class="op">(</span>budget <span class="op">=</span> <span class="fl">1E5</span>,</span></span>
@@ -278,11 +278,11 @@ and Evolution</em> <strong>13</strong>:183–193.
 <span class="r-in"><span>                      theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0.5</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4000</span>, <span class="va">I</span>, <span class="va">J</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                      phi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">1</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4000</span>, <span class="va">I</span>, <span class="va">J</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   budget lambda1 lambda2 K       N  Utility</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1e+05    0.01    5000 1 4500000 10.02512</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1e+05    0.01    5000 2 2000000 15.02926</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1e+05    0.01    5000 3 1166667 17.50562</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1e+05    0.01    5000 4  750000 18.75110</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1e+05    0.01    5000 5  500000 19.36312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1e+05    0.01    5000 1 4500000  9.95675</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1e+05    0.01    5000 2 2000000 14.99211</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1e+05    0.01    5000 3 1166667 17.49058</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1e+05    0.01    5000 4  750000 18.74354</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1e+05    0.01    5000 5  500000 19.37977</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># z, theta, and phi values, but no fit object supplied</span></span></span>
 <span class="r-in"><span><span class="op">(</span><span class="va">util5</span> <span class="op">&lt;-</span> <span class="fu">eval_util_L</span><span class="op">(</span><span class="fu"><a href="list_cond_L.html">list_cond_L</a></span><span class="op">(</span>budget <span class="op">=</span> <span class="fl">1E5</span>,</span></span>
@@ -294,12 +294,12 @@ and Evolution</em> <strong>13</strong>:183–193.
 <span class="r-in"><span>                      z <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">1</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4000</span>, <span class="va">I</span>, <span class="va">J</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                      theta <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">0.5</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4000</span>, <span class="va">I</span>, <span class="va">J</span><span class="op">)</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>                      phi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fl">1</span>, dim <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4000</span>, <span class="va">I</span>, <span class="va">J</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   budget lambda1 lambda2 K       N  Utility</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1e+05    0.01    5000 1 4500000 10.03699</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1e+05    0.01    5000 2 2000000 15.03061</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1e+05    0.01    5000 3 1166667 17.49749</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1e+05    0.01    5000 4  750000 18.74295</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1e+05    0.01    5000 5  500000 19.36505</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   budget lambda1 lambda2 K       N   Utility</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  1e+05    0.01    5000 1 4500000  9.970408</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  1e+05    0.01    5000 2 2000000 14.993417</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  1e+05    0.01    5000 3 1166667 17.501311</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  1e+05    0.01    5000 4  750000 18.748422</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  1e+05    0.01    5000 5  500000 19.391944</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

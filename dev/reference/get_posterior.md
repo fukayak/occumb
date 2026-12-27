@@ -164,9 +164,9 @@ fit <- occumb(data = data_named, n.iter = 10100)
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 35
-#>    Total graph size: 189
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 19
+#>    Total graph size: 313
 #> 
 #> Initializing model
 #> 

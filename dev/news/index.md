@@ -9,6 +9,19 @@
   JAGS model is now expressed as an equivalent product of univariate
   conditional normal distributions. The model and prior distributions
   for the JAGS engine are unchanged.
+- Change the default priors in
+  [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md).
+  Refitting the same data can change posterior estimates. Community
+  means and shared effects now have normal priors with mean 0 and
+  standard deviation 2. Between-species standard deviations have
+  half-normal priors with scale 1. Consider centering and scaling
+  continuous covariates before creating the data object. With these
+  priors NIMBLE uses a slice sampler for each `sigma` and retains the
+  Barker sampler for `Mu`.
+  - Deprecate `prior_prec` and `prior_ulim`. Explicitly supplying either
+    argument still selects the legacy priors and issues a warning. Use
+    `prior_prec = 1e-4, prior_ulim = 1e4` to reproduce the former
+    defaults. Both arguments will be removed in a future release.
 - Fix a bug in the NIMBLE model where invalid (i.e., non-positive
   definite) correlation matrices of species-specific effects were not
   rejected and could be included in the posterior samples. Results
@@ -16,6 +29,30 @@
   only for `rho` but also for other parameters such as `sigma`;
   refitting is recommended. Both the JAGS and NIMBLE engines now specify
   an LKJ(1) prior distribution for the correlation matrix.
+- Integrate out the latent gamma variables in both the JAGS and NIMBLE
+  observation models using a Dirichlet-multinomial likelihood. Draw `pi`
+  from its conditional posterior for each saved MCMC sample.
+  - Add shared helpers for marginalizing r and reconstructing pi.
+  - Fix failures when reconstructing `pi` after MCMC with very small or
+    large `phi` values in either engine. If any saved `phi` values round
+    to zero or infinity,
+    [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+    retains the draws and warns that posterior summaries of `phi` may be
+    unreliable.
+  - Keep `gof(fit, stats = "deviance")` available for both engines using
+    the saved `pi` draws. Replicates with zero total reads contribute
+    zero to all three goodness-of-fit statistics, including when no
+    species were captured.
+- Clarify in the documentation that updating models fitted with
+  [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+  via the [`update()`](https://rdrr.io/r/stats/update.html) method
+  provided by `jagsUI` is not supported.
+- Discontinue DIC for new JAGS fits. `DIC = TRUE` issues a warning and
+  is ignored.
+- Fix a bug in the effect labels in
+  `get_post_summary(fit, "rho", output_dataframe = TRUE)` for NIMBLE
+  fits with four or more species-specific effects. New NIMBLE fits also
+  list the correlations in the same order as JAGS.
 
 ### occumb 1.3.0 (2026-04-04)
 

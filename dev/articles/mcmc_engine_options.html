@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9001</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,11 +79,12 @@ demonstrates exceptionally high performance when fitting models with
 <code><a href="../reference/occumb.html">occumb()</a></code> remains JAGS, users are encouraged to use NIMBLE
 for model fitting.</p>
 <p>NIMBLE allows flexible changes to the sampling algorithm for each
-parameter. Taking advantage of this, occumb significantly improves
-sampling performance in NIMBLE by specifying the Barker proposal
-sampler—a gradient-based adaptive Metropolis-Hastings algorithm with a
-multivariate normal proposal distribution—for <code>Mu</code>,
-<code>sigma</code>, and <code>r</code>.</p>
+parameter. With the default priors, occumb uses the gradient-based
+Barker sampler for <code>Mu</code> and a separate slice sampler for each
+<code>sigma</code>. The half-normal prior is a truncated normal
+distribution, for which NIMBLE does not provide the derivatives required
+by Barker. With the legacy uniform prior, occumb also uses Barker for
+<code>sigma</code>.</p>
 <p>In NIMBLE, models are compiled at runtime, so there is a delay before
 MCMC begins. In addition, compared to fitting with JAGS, fitting with
 NIMBLE can require a longer burn-in period. Even so, NIMBLE is likely to

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9001</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9003</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,18 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="occumb-development-version">occumb (development version)<a class="anchor" aria-label="anchor" href="#occumb-development-version"></a></h2>
 <ul><li>Fix an error that could stop <code><a href="../reference/occumb.html">occumb()</a></code> with JAGS 5 (“Non positive definite matrix in call to logdet”). The multivariate normal distribution of species-specific effects in the JAGS model is now expressed as an equivalent product of univariate conditional normal distributions. The model and prior distributions for the JAGS engine are unchanged.</li>
+<li>Change the default priors in <code><a href="../reference/occumb.html">occumb()</a></code>. Refitting the same data can change posterior estimates. Community means and shared effects now have normal priors with mean 0 and standard deviation 2. Between-species standard deviations have half-normal priors with scale 1. Consider centering and scaling continuous covariates before creating the data object. With these priors NIMBLE uses a slice sampler for each <code>sigma</code> and retains the Barker sampler for <code>Mu</code>.
+<ul><li>Deprecate <code>prior_prec</code> and <code>prior_ulim</code>. Explicitly supplying either argument still selects the legacy priors and issues a warning. Use <code>prior_prec = 1e-4, prior_ulim = 1e4</code> to reproduce the former defaults. Both arguments will be removed in a future release.</li>
+</ul></li>
 <li>Fix a bug in the NIMBLE model where invalid (i.e., non-positive definite) correlation matrices of species-specific effects were not rejected and could be included in the posterior samples. Results obtained with <code>engine = "NIMBLE"</code> in occumb 1.3.0 may be affected, not only for <code>rho</code> but also for other parameters such as <code>sigma</code>; refitting is recommended. Both the JAGS and NIMBLE engines now specify an LKJ(1) prior distribution for the correlation matrix.</li>
+<li>Integrate out the latent gamma variables in both the JAGS and NIMBLE observation models using a Dirichlet-multinomial likelihood. Draw <code>pi</code> from its conditional posterior for each saved MCMC sample.
+<ul><li>Add shared helpers for marginalizing r and reconstructing pi.</li>
+<li>Fix failures when reconstructing <code>pi</code> after MCMC with very small or large <code>phi</code> values in either engine. If any saved <code>phi</code> values round to zero or infinity, <code><a href="../reference/occumb.html">occumb()</a></code> retains the draws and warns that posterior summaries of <code>phi</code> may be unreliable.</li>
+<li>Keep <code>gof(fit, stats = "deviance")</code> available for both engines using the saved <code>pi</code> draws. Replicates with zero total reads contribute zero to all three goodness-of-fit statistics, including when no species were captured.</li>
+</ul></li>
+<li>Clarify in the documentation that updating models fitted with <code><a href="../reference/occumb.html">occumb()</a></code> via the <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code> method provided by <code>jagsUI</code> is not supported.</li>
+<li>Discontinue DIC for new JAGS fits. <code>DIC = TRUE</code> issues a warning and is ignored.</li>
+<li>Fix a bug in the effect labels in <code>get_post_summary(fit, "rho", output_dataframe = TRUE)</code> for NIMBLE fits with four or more species-specific effects. New NIMBLE fits also list the correlations in the same order as JAGS.</li>
 </ul><div class="section level3">
 <h3 id="occumb-development-version-1">occumb 1.3.0 (2026-04-04)<a class="anchor" aria-label="anchor" href="#occumb-development-version-1"></a></h3>
 <ul><li>Add an option to select the NIMBLE engine in <code><a href="../reference/occumb.html">occumb()</a></code> (thanks to <code>hoxo-m</code>).</li>

@@ -88,6 +88,9 @@ sequence read counts conditional on their cell probabilities, and \\\log
 \textrm{Multinomial}(\boldsymbol{y}\_{jk} \mid \boldsymbol{\pi}\_{jk})\\
 is the multinomial log-likelihood of the sequence read counts in
 replicate \\k\\ of site \\j\\ conditional on their cell probabilities.
+For each posterior draw, the observed and replicated counts are
+evaluated using the same saved probabilities. Replicates with zero total
+reads contribute zero to all three statistics.
 
 The Bayesian \\p\\-value is estimated as the probability that the value
 of the discrepancy statistics of the replicated dataset is more extreme
@@ -140,9 +143,9 @@ fit <- occumb(data = data)
 #>    Resolving undeclared variables
 #>    Allocating nodes
 #> Graph information:
-#>    Fully observed stochastic nodes: 4
-#>    Unobserved stochastic nodes: 35
-#>    Total graph size: 189
+#>    Fully observed stochastic nodes: 12
+#>    Unobserved stochastic nodes: 19
+#>    Total graph size: 314
 #> 
 #> Initializing model
 #> 
@@ -165,8 +168,8 @@ gof_result <- gof(fit)
 gof_result
 #> Posterior predictive check for an occumbFit object:
 #>  Statistics: Freeman-Tukey 
-#>  p-value:    0.488 
-#>  Discrepancy statistics for observed data:   1.16 (mean), 0.62 (sd) 
-#>  Discrepancy statistics for replicated data: 1.35 (mean), 1.12 (sd) 
+#>  p-value:    0.60475 
+#>  Discrepancy statistics for observed data:   0.87 (mean), 0.48 (sd) 
+#>  Discrepancy statistics for replicated data: 1.36 (mean), 1.13 (sd) 
 # }
 ```

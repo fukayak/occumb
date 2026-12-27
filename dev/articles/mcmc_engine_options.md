@@ -15,10 +15,11 @@ Therefore, while the default MCMC engine for
 remains JAGS, users are encouraged to use NIMBLE for model fitting.
 
 NIMBLE allows flexible changes to the sampling algorithm for each
-parameter. Taking advantage of this, occumb significantly improves
-sampling performance in NIMBLE by specifying the Barker proposal
-sampler—a gradient-based adaptive Metropolis-Hastings algorithm with a
-multivariate normal proposal distribution—for `Mu`, `sigma`, and `r`.
+parameter. With the default priors, occumb uses the gradient-based
+Barker sampler for `Mu` and a separate slice sampler for each `sigma`.
+The half-normal prior is a truncated normal distribution, for which
+NIMBLE does not provide the derivatives required by Barker. With the
+legacy uniform prior, occumb also uses Barker for `sigma`.
 
 In NIMBLE, models are compiled at runtime, so there is a delay before
 MCMC begins. In addition, compared to fitting with JAGS, fitting with
