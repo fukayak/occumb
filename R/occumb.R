@@ -941,6 +941,14 @@ build_model_frame <- function(formula, data, formula_name, xlev = NULL,
 
 build_model_matrix <- function(terms, frame, saved_contrasts = NULL) {
   # Ignoring a contrast here could change the meaning of fitted coefficients.
+  unused_contrasts <- setdiff(names(saved_contrasts), names(frame))
+  if (length(unused_contrasts) > 0L) {
+    stop(sprintf(
+      "Saved contrasts refer to variables absent from the model frame: %s",
+      paste(unused_contrasts, collapse = ", ")
+    ), call. = FALSE)
+  }
+
   tryCatch(
     stats::model.matrix(terms, data = frame, contrasts.arg = saved_contrasts),
     warning = function(w) stop(conditionMessage(w), call. = FALSE)

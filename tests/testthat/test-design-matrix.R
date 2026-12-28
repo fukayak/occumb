@@ -80,3 +80,10 @@ test_that("warnings during training and contrast application remain errors", {
   expect_error(set_covariates(data, ~ habitat, ~ 1, "psi", training_data = data,
                               saved_contrasts = mismatched), "missing_term")
 })
+
+test_that("all unused saved contrasts are reported even when some match", {
+  frame <- model.frame(~ habitat, data = data.frame(habitat = c("a", "b")))
+  saved_contrasts <- list(habitat = "contr.sum", season = "contr.sum", site = "contr.sum")
+  expect_error(build_model_matrix(terms(frame), frame, saved_contrasts),
+               "absent from the model frame: season, site")
+})
