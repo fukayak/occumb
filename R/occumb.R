@@ -91,6 +91,14 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #'  sampled from its conditional posterior given \eqn{\phi}, \eqn{u} and
 #'  the observed counts.
 #'
+#'  With \code{engine = "JAGS"} and \code{parallel = FALSE} (the default),
+#'  all chains are run in a single R process. With JAGS 4, chains are updated
+#'  sequentially. With JAGS 5, however, if your JAGS build supports multiple
+#'  threads, it can update chains in parallel using one thread per chain, even
+#'  when \code{parallel = FALSE} and \code{n.cores = 1}. Therefore, with JAGS 5,
+#'  users need to take the parallel execution of chains into account when fitting
+#'  multiple models in parallel or working with a limited number of CPU cores.
+#'
 #'  The \pkg{jagsUI} package provides a \link[jagsUI:update]{method} for the
 #'  \code{\link[stats:update]{stats::update}()} generic function. However,
 #'  updating models fitted with \code{occumb()} is not supported. Applying
@@ -125,13 +133,16 @@ setClass("occumbFit", slots = c(fit = "jagsUI",
 #' @param n.burnin Number of iterations at the beginning of the chain to discard.
 #' @param n.thin Thinning rate. Must be a positive integer.
 #' @param n.iter Total number of iterations per chain (including burn-in).
-#' @param parallel If TRUE, run MCMC chains in parallel on multiple CPU cores.
+#' @param parallel If \code{TRUE}, use separate R worker processes to run
+#'   MCMC chains in parallel. With \code{engine = "JAGS"}, chains may also
+#'   run in parallel when \code{parallel = FALSE} (see Details).
 #' @param engine Character string specifying the MCMC backend used for model
 #'   fitting. Either `"JAGS"` (default; via \code{\link[jagsUI]{jags}()}) or
 #'   `"NIMBLE"` (via the \pkg{nimble} package).
 #' @param ... Additional arguments passed to the MCMC engine function.
 #'   When \code{engine = "JAGS"}, these are passed to
 #'   \code{\link[jagsUI]{jags}()}.
+#'   The \code{n.cores} argument is effective only when \code{parallel = TRUE}.
 #'   DIC is not calculated. If \code{DIC = TRUE} is supplied,
 #'   \code{occumb()} issues a warning and ignores the argument.
 #'   When \code{engine = "NIMBLE"}, the following arguments are accepted:
