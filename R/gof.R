@@ -67,7 +67,7 @@ setClass("occumbGof",
 #'  M. Kéry and J. A. Royle (2016) \emph{Applied Hierarchical Modeling in
 #'  Ecology --- Analysis of Distribution, Abundance and Species Richness in R
 #'  and BUGS. Volume 1: Prelude and Static Models}. Academic Press.
-#'  \url{https://www.mbr-pwrc.usgs.gov/pubanalysis/keryroylebook/}
+#'  \url{https://eesc.usgs.gov/mbr/pubanalysis/keryroylebook/index.html}
 #' @examples
 #' \donttest{
 #' # Generate the smallest random dataset (2 species * 2 sites * 2 reps)

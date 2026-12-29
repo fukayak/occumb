@@ -85,7 +85,7 @@ Chapman and Hall/CRC. \url{https://www.stat.columbia.edu/~gelman/book/}
 M. Kéry and J. A. Royle (2016) \emph{Applied Hierarchical Modeling in
 Ecology --- Analysis of Distribution, Abundance and Species Richness in R
 and BUGS. Volume 1: Prelude and Static Models}. Academic Press.
-\url{https://www.mbr-pwrc.usgs.gov/pubanalysis/keryroylebook/}
+\url{https://eesc.usgs.gov/mbr/pubanalysis/keryroylebook/index.html}
 }
 
 \examples{
