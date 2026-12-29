@@ -116,7 +116,7 @@ Hall/CRC. <https://www.stat.columbia.edu/~gelman/book/>
 M. Kéry and J. A. Royle (2016) *Applied Hierarchical Modeling in Ecology
 — Analysis of Distribution, Abundance and Species Richness in R and
 BUGS. Volume 1: Prelude and Static Models*. Academic Press.
-<https://www.mbr-pwrc.usgs.gov/pubanalysis/keryroylebook/>
+<https://eesc.usgs.gov/mbr/pubanalysis/keryroylebook/index.html>
 
 ## Examples
 
