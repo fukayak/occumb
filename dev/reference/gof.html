@@ -11,7 +11,7 @@ predictive check approach."><meta name="robots" content="noindex"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9005</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9007</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,7 +86,7 @@ predictive check approach.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with the following named elements:</p><dl><dt><code>stats</code></dt>
+    <p>An S4 object of class <code>occumbGof</code> with the following slots.</p><dl><dt><code>stats</code></dt>
 <dd><p>The discrepancy statistics applied.</p></dd>
 
 <dt><code>p_value</code></dt>
@@ -180,7 +180,7 @@ and BUGS. Volume 1: Prelude and Static Models</em>. Academic Press.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Graph information:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Fully observed stochastic nodes: 12</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Unobserved stochastic nodes: 19</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Total graph size: 314</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Total graph size: 316</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Initializing model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -188,7 +188,7 @@ and BUGS. Volume 1: Prelude and Static Models</em>. Academic Press.
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -203,9 +203,9 @@ and BUGS. Volume 1: Prelude and Static Models</em>. Academic Press.
 <span class="r-in"><span><span class="va">gof_result</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="font-weight: bold;">Posterior predictive check for an occumbFit object:</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Statistics: Freeman-Tukey </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  p-value:    0.60475 </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Discrepancy statistics for observed data:   0.87 (mean), 0.48 (sd) </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Discrepancy statistics for replicated data: 1.36 (mean), 1.13 (sd) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  p-value:    0.56075 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Discrepancy statistics for observed data:   0.99 (mean), 0.56 (sd) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Discrepancy statistics for replicated data: 1.35 (mean), 1.1 (sd) </span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

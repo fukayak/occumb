@@ -41,21 +41,25 @@ get_post_summary(
 
 ## Value
 
-By default, `get_post_samples()` returns a vector, matrix, or array of
-posterior samples for a selected parameter.
+By default, `get_post_samples()` returns a matrix or array with
+posterior draws along the first dimension.
 
-`get_post_summary()` returns, by default, a table (matrix) of the
-posterior summary of the selected parameters. The elements of the
-posterior summary are the same as those obtained with the
-[`jags()`](https://kenkellner.com/jagsUI/reference/jags.html) function
-in the `jagsUI` package: they include the mean, standard deviation,
-percentiles of posterior samples; the `Rhat` statistic; the effective
-sample size, `n.eff`; `overlap0`, which checks if 0 falls in the
-parameter's 95% credible interval; and the proportion of the posterior
-with the same sign as the mean, `f`.
+By default, `get_post_summary()` returns a matrix with one row per
+element of the selected parameter. If the summary has only one row, the
+function returns a named vector. As in
+[`jags()`](https://kenkellner.com/jagsUI/reference/jags.html), the
+summary includes the posterior mean, standard deviation, percentiles,
+the `Rhat` statistic, and the effective sample size (`n.eff`). It also
+includes `overlap0`, which indicates whether the 95% credible interval
+contains zero, and `f`, the proportion of posterior draws with the same
+sign as the mean.
 
-The `dimension` and `label` attributes of the output object provide
-information regarding the dimensions of the parameter.
+When `output_dataframe = FALSE`, the `dimension` attribute identifies
+the parameter dimensions and, for samples, the draw dimension. The
+`label` attribute provides effect names and any relevant species, site,
+or replicate names from the `dimnames` of the sequence read count array
+`y`. For `z`, `pi`, `phi`, `theta`, and `psi`, `label` is omitted if
+none of the relevant dimensions have names.
 
 When `output_dataframe = TRUE`, the results are returned in data frame
 format where the attributes obtained when `output_dataframe = FALSE` are
@@ -72,7 +76,9 @@ following parameters in the model, stored in the model-fit object `fit`:
 
 - `pi`:
 
-  Multinomial probabilities of species sequence read counts.
+  Multinomial probabilities of species sequence read counts. If a
+  replicate has zero total reads and no species is captured in a given
+  draw, `pi` is a vector of zeros marking undefined cell probabilities.
 
 - `phi`:
 
@@ -131,14 +137,12 @@ See [the package
 vignette](https://fukayak.github.io/occumb/articles/model_specification.html)
 for details of these parameters.
 
-The parameter may have dimensions corresponding to species, sites,
-replicates, and effects (covariates), and when
-`output_dataframe = FALSE`, the `dimension` and `label` attributes are
-added to the output object to inform these dimensions. If the sequence
-read count data `y` have species, site, or replicate names appended as
-the `dimnames` attribute (see Details in
-[`occumbData()`](https://fukayak.github.io/occumb/dev/reference/occumbData.md)),
-they are copied into the `label` attribute of the returned object.
+Starting with version 2.0.0,
+[`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+stores the contrasts used for model fitting. To obtain the correct
+effect labels for models fitted with earlier versions, restore the
+`options(contrasts = ...)` setting used when fitting the model before
+extracting samples or summaries.
 
 ## Examples
 
@@ -153,8 +157,8 @@ dimnames(y_named) <- list(c("species 1", "species 2"),
                           c("site 1", "site 2"), NULL)
 data_named <- occumbData(y = y_named)
 
-# Fitting a null model
-fit <- occumb(data = data_named, n.iter = 10100)
+# Keep only 10 draws per chain for this example
+fit <- occumb(data = data_named, n.burnin = 5000, n.iter = 5100)
 #> 
 #> Processing function input....... 
 #> 
@@ -166,7 +170,7 @@ fit <- occumb(data = data_named, n.iter = 10100)
 #> Graph information:
 #>    Fully observed stochastic nodes: 12
 #>    Unobserved stochastic nodes: 19
-#>    Total graph size: 313
+#>    Total graph size: 311
 #> 
 #> Initializing model
 #> 
@@ -174,7 +178,7 @@ fit <- occumb(data = data_named, n.iter = 10100)
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 100 iterations x 4 chains 

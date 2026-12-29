@@ -9,7 +9,7 @@ and detection from an occumbFit model object."><meta name="robots" content="noin
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9005</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9007</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -78,8 +78,8 @@ used for prediction. If omitted, the fitted covariates are used.</p></dd>
 
 <dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
 <dd><p>The scale on which the prediction is made.
-<code>type = "response"</code> returns the prediction on the original scale of the
-parameter. <code>type = "link"</code> returns the prediction on the link scale of
+<code>scale = "response"</code> returns the prediction on the original scale of the
+parameter. <code>scale = "link"</code> returns the prediction on the link scale of
 the parameter.</p></dd>
 
 
@@ -103,10 +103,10 @@ format.</p></dd>
 corresponding to statistics (or samples), species, sites, and replicates.
 The <code>dimension</code> and <code>label</code> attributes are added to the output
 object to inform these dimensions.
-If the sequence read count data <code>y</code> has species, site, or replicate
-names appended as the <code>dimnames</code> attribute (see Details in
-<code><a href="occumbData.html">occumbData()</a></code>), they will be copied into the <code>label</code>
-attribute of the returned object.</p>
+The <code>label</code> attribute uses species names from the fitted data and
+site and replicate names from <code>newdata</code> when supplied, or from the
+fitted data otherwise. These names come from the <code>dimnames</code> of
+the sequence read count array <code>y</code>, when available.</p>
 <p>When <code>output_dataframe = TRUE</code>, the results are returned in data
 frame format where the attributes obtained when
 <code>output_dataframe = FALSE</code> are incorporated into the table.</p>
@@ -119,10 +119,13 @@ on the estimated effects and the given covariates. It is important to
 recognize that the predictions are specific to the individual species being
 modeled since they depend on the estimated species-specific effects (i.e.,
 <code>alpha</code>, <code>beta</code>, and <code>gamma</code>; see
-<a href="https://fukayak.github.io/occumb/articles/model_specification.html">the package vignette</a> for details).
-When providing <code>newdata</code>, it must thus be assumed that the set of
-species contained in <code>newdata</code> is the same as that of the data being
-fitted.</p>
+<a href="https://fukayak.github.io/occumb/articles/model_specification.html">the package vignette</a> for details).</p>
+<p><code>newdata</code> must contain the same species in the same order as the
+fitted data. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> matches species by position. If the species
+names differ, it issues a warning and uses the names from the fitted data
+without reordering the species.
+All covariates must have the same names, order, and classes as in the
+fitted data, including covariates unused by the parameter being predicted.</p>
 <p>For terms such as <code>scale(x)</code>, <code>poly(x, 2)</code>, and
 <code>splines::ns(x, df = 3)</code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> uses the centering and
 scaling constants, polynomial basis, or spline knots derived from the
@@ -131,6 +134,10 @@ data used to fit the model.</p>
 of the fitted levels, including a single level. Values may appear in any
 order. For factors, the order of the levels returned by <code><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels()</a></code>
 must be consistent with their order in the fitted data.</p>
+<p>Starting with version 2.0.0, <code><a href="occumb.html">occumb()</a></code> stores the contrasts used
+for model fitting. For models fitted with earlier versions, restore the
+<code>options(contrasts = ...)</code> setting used when fitting the model
+before making predictions.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

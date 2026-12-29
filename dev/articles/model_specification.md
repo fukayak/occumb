@@ -264,9 +264,11 @@ log scale for `phi` and the logit scale for `theta` and `psi`.
 
 These default priors have been used since version 2.0.0. Earlier
 versions used normal and uniform prior distributions controlled by the
-`prior_prec` and `prior_ulim` arguments. These arguments are retained
-for backward compatibility but are deprecated and will be removed in a
-future release.
+`prior_prec` and `prior_ulim` arguments. Supplying either argument
+selects the legacy priors for `Mu`, the shared effects, and `sigma`.
+Both engines still use the LKJ(1) prior for the correlation matrix.
+These arguments are retained for backward compatibility but are
+deprecated and will be removed in a future release.
 
 ## After all, which are the relevant parameters?
 
@@ -284,7 +286,13 @@ functions.
 
 - `z` : Site occupancy status of species.
 
-- `pi` : Multinomial probabilities of species sequence read counts.
+- `pi` :
+
+  Multinomial probabilities of species sequence read counts. If a
+  replicate has zero total reads and no species is captured in a given
+  draw, the cell probabilities are undefined. In this case,
+  [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+  stores a vector of zeros for `pi`.
 
 - `phi` : Sequence relative dominance of species.
 

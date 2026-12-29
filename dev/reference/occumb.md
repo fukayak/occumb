@@ -19,9 +19,9 @@ occumb(
   data,
   n.chains = 4,
   n.adapt = NULL,
-  n.burnin = 10000,
+  n.burnin = 5000,
   n.thin = 10,
-  n.iter = 20000,
+  n.iter = 15000,
   parallel = FALSE,
   engine = c("JAGS", "NIMBLE"),
   ...
@@ -102,7 +102,9 @@ occumb(
 
 - parallel:
 
-  If TRUE, run MCMC chains in parallel on multiple CPU cores.
+  If `TRUE`, use separate R worker processes to run MCMC chains in
+  parallel. With `engine = "JAGS"`, chains may also run in parallel when
+  `parallel = FALSE` (see Details).
 
 - engine:
 
@@ -115,7 +117,8 @@ occumb(
 
   Additional arguments passed to the MCMC engine function. When
   `engine = "JAGS"`, these are passed to
-  [`jags()`](https://kenkellner.com/jagsUI/reference/jags.html). DIC is
+  [`jags()`](https://kenkellner.com/jagsUI/reference/jags.html). The
+  `n.cores` argument is effective only when `parallel = TRUE`. DIC is
   not calculated. If `DIC = TRUE` is supplied, `occumb()` issues a
   warning and ignores the argument. When `engine = "NIMBLE"`, the
   following arguments are accepted:
@@ -131,8 +134,9 @@ occumb(
       seeded with \\i\\. If a single number, chain \\i\\ is seeded with
       `seed + i - 1`. If a numeric vector of length `n.chains`, each
       element is used as the seed for the corresponding chain. If
-      `FALSE` or unspecified (default), random seeds are generated
-      automatically.
+      omitted, a seed is drawn for each chain from R's current random
+      number stream. With `FALSE`, `set.seed(NULL)` is called before
+      drawing the seeds.
 
   `store.data`
 
@@ -200,13 +204,16 @@ Consider centering and scaling continuous covariates before calling
 Use the same means and standard deviations when preparing new data for
 prediction.
 
-Explicitly supplying either deprecated argument selects the legacy
-priors for the entire model and issues a warning. The normal priors then
-have precision `prior_prec` (inverse variance), and each `sigma` has a
-uniform prior from 0 to `prior_ulim`. The values in the function
-signature apply only to an omitted argument in this legacy mode. To
-reproduce the former defaults, specify `prior_prec = 1e-4` and
-`prior_ulim = 1e4`. Both arguments will be removed in a future release.
+If you supply `prior_prec` or `prior_ulim`, `occumb()` issues a
+deprecation warning and uses the legacy priors. Community means and
+shared effects then have normal priors with precision `prior_prec`
+(inverse variance), and each between-species standard deviation
+(`sigma`) has a uniform prior from 0 to `prior_ulim`. Both engines
+retain the LKJ(1) prior on the correlation matrix. In this legacy mode,
+an omitted argument takes the value shown in the function signature. To
+use the former defaults for these arguments, specify `prior_prec = 1e-4`
+and `prior_ulim = 1e4`. Both arguments will be removed in a future
+release.
 
 See [the package
 vignette](https://fukayak.github.io/occumb/articles/model_specification.html)
@@ -227,7 +234,18 @@ A set of random initial values is used to perform an MCMC run.
 Both engines integrate out the latent gamma variable \\r\\ using a
 Dirichlet-multinomial likelihood. For each saved draw, \\\pi\\ is
 sampled from its conditional posterior given \\\phi\\, \\u\\ and the
-observed counts.
+observed counts. If a replicate has zero total reads and no species is
+captured in a given draw, the cell probabilities are undefined. In this
+case, `occumb()` stores a vector of zeros for \\\pi\\.
+
+With `engine = "JAGS"` and `parallel = FALSE` (the default), all chains
+are run in a single R process. With JAGS 4, chains are updated
+sequentially. With JAGS 5, however, if your JAGS build supports multiple
+threads, it can update chains in parallel using one thread per chain,
+even when `parallel = FALSE` and `n.cores = 1`. Therefore, with JAGS 5,
+users need to take the parallel execution of chains into account when
+fitting multiple models in parallel or working with a limited number of
+CPU cores.
 
 The jagsUI package provides a
 [method](https://kenkellner.com/jagsUI/reference/update.html) for the
@@ -289,7 +307,7 @@ res0 <- occumb(data = data)
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -320,7 +338,7 @@ res1 <- occumb(formula_psi = ~ cov2, data = data)        # Continuous covariate
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -349,7 +367,7 @@ res2 <- occumb(formula_psi = ~ cov3, data = data)        # Categorical covariate
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -378,7 +396,7 @@ res3 <- occumb(formula_psi = ~ cov2 * cov3, data = data) # Interaction
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -409,7 +427,7 @@ res4 <- occumb(formula_phi_shared = ~ cov1, data = data)   # phi
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -438,7 +456,7 @@ res5 <- occumb(formula_theta_shared = ~ cov1, data = data) # theta
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -467,7 +485,7 @@ res6 <- occumb(formula_psi_shared = ~ cov1, data = data)   # psi
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -498,7 +516,7 @@ res7 <- occumb(formula_phi = ~ cov4, data = data)   # phi
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -527,7 +545,7 @@ res8 <- occumb(formula_theta = ~ cov4, data = data) # theta
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 

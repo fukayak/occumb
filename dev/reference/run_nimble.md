@@ -84,9 +84,11 @@ run_nimble(
 
   `seed`
 
-  :   See `nimble::runMCMC(setSeed = ...)`. `FALSE`: no seeding; `TRUE`:
-      seed chain i with i; numeric vector (`length = n.chains`):
-      per-chain seeds.
+  :   If omitted, a seed is drawn for each chain from R's current random
+      number stream. With `FALSE`, `set.seed(NULL)` is called before
+      drawing the seeds. With `TRUE`, chain \\i\\ uses seed \\i\\. A
+      single number gives chain \\i\\ the seed `seed + i - 1`. A numeric
+      vector of length `n.chains` supplies one seed per chain.
 
   `n.cores`
 

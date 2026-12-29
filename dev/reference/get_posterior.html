@@ -13,7 +13,7 @@ parameters from a model-fit object."><meta name="robots" content="noindex"></hea
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9005</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9007</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,18 +89,23 @@ format.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>By default, <code>get_post_samples()</code> returns a vector, matrix, or array of
-posterior samples for a selected parameter.</p>
-<p><code>get_post_summary()</code> returns, by default, a table (matrix) of the
-posterior summary of the selected parameters. The elements of the posterior
-summary are the same as those obtained with the <code><a href="https://kenkellner.com/jagsUI/reference/jags.html" class="external-link">jags()</a></code>
-function in the <code>jagsUI</code> package: they include the mean, standard
-deviation, percentiles of posterior samples; the <code>Rhat</code> statistic;
-the effective sample size, <code>n.eff</code>; <code>overlap0</code>, which checks if 0
-falls in the parameter's 95% credible interval; and the proportion of the
-posterior with the same sign as the mean, <code>f</code>.</p>
-<p>The <code>dimension</code> and <code>label</code> attributes of the output object
-provide information regarding the dimensions of the parameter.</p>
+    <p>By default, <code>get_post_samples()</code> returns a matrix or array with
+posterior draws along the first dimension.</p>
+<p>By default, <code>get_post_summary()</code> returns a matrix with one row per
+element of the selected parameter. If the summary has only one row,
+the function returns a named vector. As in <code><a href="https://kenkellner.com/jagsUI/reference/jags.html" class="external-link">jags()</a></code>,
+the summary includes the posterior mean, standard deviation, percentiles,
+the <code>Rhat</code> statistic, and the effective sample size (<code>n.eff</code>).
+It also includes <code>overlap0</code>, which indicates whether the 95% credible
+interval contains zero, and <code>f</code>, the proportion of posterior draws
+with the same sign as the mean.</p>
+<p>When <code>output_dataframe = FALSE</code>, the <code>dimension</code> attribute
+identifies the parameter dimensions and, for samples, the draw dimension.
+The <code>label</code> attribute provides effect names and any relevant species,
+site, or replicate names from the <code>dimnames</code> of the sequence read
+count array <code>y</code>.
+For <code>z</code>, <code>pi</code>, <code>phi</code>, <code>theta</code>, and <code>psi</code>,
+<code>label</code> is omitted if none of the relevant dimensions have names.</p>
 <p>When <code>output_dataframe = TRUE</code>, the results are returned in data
 frame format where the attributes obtained when
 <code>output_dataframe = FALSE</code> are incorporated into the table.</p>
@@ -113,7 +118,9 @@ following parameters in the model, stored in the model-fit object
 <dd><p>Site occupancy status of species.</p></dd>
 
 <dt><code>pi</code></dt>
-<dd><p>Multinomial probabilities of species sequence read counts.</p></dd>
+<dd><p>Multinomial probabilities of species sequence read counts.
+If a replicate has zero total reads and no species is captured in a given
+draw, <code>pi</code> is a vector of zeros marking undefined cell probabilities.</p></dd>
 
 <dt><code>phi</code></dt>
 <dd><p>Sequence relative dominance of species.</p></dd>
@@ -163,14 +170,10 @@ probabilities (<code>psi</code>).</p></dd>
 
 </dl><p>See <a href="https://fukayak.github.io/occumb/articles/model_specification.html">the package vignette</a>
 for details of these parameters.</p>
-<p>The parameter may have dimensions corresponding to species, sites,
-replicates, and effects (covariates), and when
-<code>output_dataframe = FALSE</code>, the <code>dimension</code> and <code>label</code>
-attributes are added to the output object to inform these dimensions.
-If the sequence read count data <code>y</code> have species, site, or replicate
-names appended as the <code>dimnames</code> attribute (see Details in
-<code><a href="occumbData.html">occumbData()</a></code>), they are copied into the <code>label</code>
-attribute of the returned object.</p>
+<p>Starting with version 2.0.0, <code><a href="occumb.html">occumb()</a></code> stores the contrasts used
+for model fitting. To obtain the correct effect labels for models fitted
+with earlier versions, restore the <code>options(contrasts = ...)</code> setting
+used when fitting the model before extracting samples or summaries.</p>
     </div>
 
     <div class="section level2">
@@ -185,8 +188,8 @@ attribute of the returned object.</p>
 <span class="r-in"><span>                          <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"site 1"</span>, <span class="st">"site 2"</span><span class="op">)</span>, <span class="cn">NULL</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">data_named</span> <span class="op">&lt;-</span> <span class="fu"><a href="occumbData.html">occumbData</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">y_named</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Fitting a null model</span></span></span>
-<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="occumb.html">occumb</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">data_named</span>, n.iter <span class="op">=</span> <span class="fl">10100</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Keep only 10 draws per chain for this example</span></span></span>
+<span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="occumb.html">occumb</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">data_named</span>, n.burnin <span class="op">=</span> <span class="fl">5000</span>, n.iter <span class="op">=</span> <span class="fl">5100</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Processing function input....... </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -198,7 +201,7 @@ attribute of the returned object.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Graph information:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Fully observed stochastic nodes: 12</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Unobserved stochastic nodes: 19</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Total graph size: 313</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Total graph size: 311</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Initializing model</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
@@ -206,7 +209,7 @@ attribute of the returned object.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 100 iterations x 4 chains </span>

@@ -40,7 +40,7 @@ gof(
 
 ## Value
 
-A list with the following named elements:
+An S4 object of class `occumbGof` with the following slots.
 
 - `stats`:
 
@@ -145,7 +145,7 @@ fit <- occumb(data = data)
 #> Graph information:
 #>    Fully observed stochastic nodes: 12
 #>    Unobserved stochastic nodes: 19
-#>    Total graph size: 314
+#>    Total graph size: 316
 #> 
 #> Initializing model
 #> 
@@ -153,7 +153,7 @@ fit <- occumb(data = data)
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -168,8 +168,8 @@ gof_result <- gof(fit)
 gof_result
 #> Posterior predictive check for an occumbFit object:
 #>  Statistics: Freeman-Tukey 
-#>  p-value:    0.60475 
-#>  Discrepancy statistics for observed data:   0.87 (mean), 0.48 (sd) 
-#>  Discrepancy statistics for replicated data: 1.36 (mean), 1.13 (sd) 
+#>  p-value:    0.56075 
+#>  Discrepancy statistics for observed data:   0.99 (mean), 0.56 (sd) 
+#>  Discrepancy statistics for replicated data: 1.35 (mean), 1.1 (sd) 
 # }
 ```

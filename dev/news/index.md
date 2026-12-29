@@ -95,6 +95,12 @@
     the saved `pi` draws. Replicates with zero total reads contribute
     zero to all three goodness-of-fit statistics, including when no
     species were captured.
+- Change
+  [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+  defaults to `n.burnin = 5000` and `n.iter = 15000` (previously `10000`
+  and `20000`, respectively). Marginalizing the latent gamma variables
+  allows a shorter burn-in for both engines while keeping 10,000
+  iterations per chain after burn-in.
 - Clarify in the documentation that updating models fitted with
   [`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
   via the [`update()`](https://rdrr.io/r/stats/update.html) method
@@ -105,6 +111,7 @@
   `get_post_summary(fit, "rho", output_dataframe = TRUE)` for NIMBLE
   fits with four or more species-specific effects. New NIMBLE fits also
   list the correlations in the same order as JAGS.
+- Updated help documents and vignettes.
 
 ### occumb 1.3.0 (2026-04-04)
 

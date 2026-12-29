@@ -24,9 +24,9 @@ eval_util_L(
   A data frame that specifies a set of conditions under which utility is
   evaluated. It must include columns named `K` and `N`, which specify
   the number of replicates per site and the sequencing depth per
-  replicate, respectively. `K` and `N` must be numeric vectors greater
-  than 0. When `K` contains a decimal value, it is discarded and treated
-  as an integer. Additional columns are ignored, but may be included.
+  replicate, respectively. `K` and `N` must be numeric vectors with
+  values of at least 1. Fractional parts of `K` are discarded.
+  Additional columns are ignored, but may be included.
 
 - fit:
 
@@ -75,10 +75,10 @@ arbitrary sets of sites that can potentially have different values for
 site occupancy status of species, \\z\\, sequence capture probabilities
 of species, \\\theta\\, and sequence relative dominance of species,
 \\\phi\\, for the combination of `K` and `N` values specified in the
-`conditions` argument. Such evaluations can be used to balance `K` and
-`N` to maximize the utility under a constant budget (possible
-combinations of `K` and `N` under a specified budget and cost values are
-easily obtained using
+`settings` argument. Such evaluations can be used to balance `K` and `N`
+to maximize the utility under a constant budget (possible combinations
+of `K` and `N` under a specified budget and cost values are easily
+obtained using
 [`list_cond_L()`](https://fukayak.github.io/occumb/dev/reference/list_cond_L.md);
 see the example below). It is also possible to examine how the utility
 varies with different `K` and `N` values without setting a budget level,
@@ -171,7 +171,7 @@ fit <- occumb(data = data)
 #> Adaptive phase complete 
 #>  
 #> 
-#>  Burn-in phase, 10000 iterations x 4 chains 
+#>  Burn-in phase, 5000 iterations x 4 chains 
 #>  
 #> 
 #> Sampling from joint posterior, 10000 iterations x 4 chains 
@@ -186,15 +186,15 @@ fit <- occumb(data = data)
 (util1 <- eval_util_L(expand.grid(K = 1:3, N = c(1E3, 1E4, 1E5)),
                       fit))
 #>   K     N  Utility
-#> 1 1 1e+03 19.68899
-#> 2 2 1e+03 19.98723
-#> 3 3 1e+03 19.99882
-#> 4 1 1e+04 19.73274
-#> 5 2 1e+04 19.99020
-#> 6 3 1e+04 19.99837
-#> 7 1 1e+05 19.72129
-#> 8 2 1e+05 19.99062
-#> 9 3 1e+05 19.99925
+#> 1 1 1e+03 19.63882
+#> 2 2 1e+03 19.98438
+#> 3 3 1e+03 19.99736
+#> 4 1 1e+04 19.68288
+#> 5 2 1e+04 19.98510
+#> 6 3 1e+04 19.99800
+#> 7 1 1e+05 19.66912
+#> 8 2 1e+05 19.98700
+#> 9 3 1e+05 19.99750
 
 # K and N values under specified budget and cost
 (util2 <- eval_util_L(list_cond_L(budget = 1E5,
@@ -203,15 +203,15 @@ fit <- occumb(data = data)
                                   fit),
                       fit))
 #>   budget lambda1 lambda2 K          N  Utility
-#> 1  1e+05    0.01    5000 1 4500000.00 19.73212
-#> 2  1e+05    0.01    5000 2 2000000.00 19.99063
-#> 3  1e+05    0.01    5000 3 1166666.67 19.99837
-#> 4  1e+05    0.01    5000 4  750000.00 19.99975
-#> 5  1e+05    0.01    5000 5  500000.00 19.99987
-#> 6  1e+05    0.01    5000 6  333333.33 19.99987
-#> 7  1e+05    0.01    5000 7  214285.71 20.00000
+#> 1  1e+05    0.01    5000 1 4500000.00 19.68137
+#> 2  1e+05    0.01    5000 2 2000000.00 19.98650
+#> 3  1e+05    0.01    5000 3 1166666.67 19.99800
+#> 4  1e+05    0.01    5000 4  750000.00 19.99888
+#> 5  1e+05    0.01    5000 5  500000.00 20.00000
+#> 6  1e+05    0.01    5000 6  333333.33 20.00000
+#> 7  1e+05    0.01    5000 7  214285.71 19.99987
 #> 8  1e+05    0.01    5000 8  125000.00 20.00000
-#> 9  1e+05    0.01    5000 9   55555.56 20.00000
+#> 9  1e+05    0.01    5000 9   55555.56 19.99987
 
 # K values restricted
 (util3 <- eval_util_L(list_cond_L(budget = 1E5,
@@ -221,10 +221,10 @@ fit <- occumb(data = data)
                                   K = 1:5),
                       fit))
 #>   budget lambda1 lambda2 K       N  Utility
-#> 1  1e+05    0.01    5000 1 4500000 19.74162
-#> 2  1e+05    0.01    5000 2 2000000 19.98800
+#> 1  1e+05    0.01    5000 1 4500000 19.68037
+#> 2  1e+05    0.01    5000 2 2000000 19.98725
 #> 3  1e+05    0.01    5000 3 1166667 19.99912
-#> 4  1e+05    0.01    5000 4  750000 19.99987
+#> 4  1e+05    0.01    5000 4  750000 19.99963
 #> 5  1e+05    0.01    5000 5  500000 19.99987
 
 # theta and phi values supplied
@@ -237,11 +237,11 @@ fit <- occumb(data = data)
                       theta = array(0.5, dim = c(4000, I, J)),
                       phi = array(1, dim = c(4000, I, J))))
 #>   budget lambda1 lambda2 K       N  Utility
-#> 1  1e+05    0.01    5000 1 4500000  9.95675
-#> 2  1e+05    0.01    5000 2 2000000 14.99211
-#> 3  1e+05    0.01    5000 3 1166667 17.49058
-#> 4  1e+05    0.01    5000 4  750000 18.74354
-#> 5  1e+05    0.01    5000 5  500000 19.37977
+#> 1  1e+05    0.01    5000 1 4500000  9.95925
+#> 2  1e+05    0.01    5000 2 2000000 14.99486
+#> 3  1e+05    0.01    5000 3 1166667 17.50361
+#> 4  1e+05    0.01    5000 4  750000 18.74191
+#> 5  1e+05    0.01    5000 5  500000 19.38102
 
 # z, theta, and phi values, but no fit object supplied
 (util5 <- eval_util_L(list_cond_L(budget = 1E5,
@@ -254,10 +254,10 @@ fit <- occumb(data = data)
                       theta = array(0.5, dim = c(4000, I, J)),
                       phi = array(1, dim = c(4000, I, J))))
 #>   budget lambda1 lambda2 K       N   Utility
-#> 1  1e+05    0.01    5000 1 4500000  9.970408
-#> 2  1e+05    0.01    5000 2 2000000 14.993417
-#> 3  1e+05    0.01    5000 3 1166667 17.501311
-#> 4  1e+05    0.01    5000 4  750000 18.748422
-#> 5  1e+05    0.01    5000 5  500000 19.391944
+#> 1  1e+05    0.01    5000 1 4500000  9.960408
+#> 2  1e+05    0.01    5000 2 2000000 14.995292
+#> 3  1e+05    0.01    5000 3 1166667 17.485999
+#> 4  1e+05    0.01    5000 4  750000 18.752297
+#> 5  1e+05    0.01    5000 5  500000 19.393444
 # }
 ```

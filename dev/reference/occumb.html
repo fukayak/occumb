@@ -11,7 +11,7 @@ posterior samples."><meta name="robots" content="noindex"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9005</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9007</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,9 +63,9 @@ posterior samples.</p>
 <span>  <span class="va">data</span>,</span>
 <span>  n.chains <span class="op">=</span> <span class="fl">4</span>,</span>
 <span>  n.adapt <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  n.burnin <span class="op">=</span> <span class="fl">10000</span>,</span>
+<span>  n.burnin <span class="op">=</span> <span class="fl">5000</span>,</span>
 <span>  n.thin <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  n.iter <span class="op">=</span> <span class="fl">20000</span>,</span>
+<span>  n.iter <span class="op">=</span> <span class="fl">15000</span>,</span>
 <span>  parallel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  engine <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"JAGS"</span>, <span class="st">"NIMBLE"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
@@ -146,7 +146,9 @@ Ignored when <code>engine = "NIMBLE"</code>.</p></dd>
 
 
 <dt id="arg-parallel">parallel<a class="anchor" aria-label="anchor" href="#arg-parallel"></a></dt>
-<dd><p>If TRUE, run MCMC chains in parallel on multiple CPU cores.</p></dd>
+<dd><p>If <code>TRUE</code>, use separate R worker processes to run
+MCMC chains in parallel. With <code>engine = "JAGS"</code>, chains may also
+run in parallel when <code>parallel = FALSE</code> (see Details).</p></dd>
 
 
 <dt id="arg-engine">engine<a class="anchor" aria-label="anchor" href="#arg-engine"></a></dt>
@@ -159,6 +161,7 @@ fitting. Either <code>"JAGS"</code> (default; via <code><a href="https://kenkell
 <dd><p>Additional arguments passed to the MCMC engine function.
 When <code>engine = "JAGS"</code>, these are passed to
 <code><a href="https://kenkellner.com/jagsUI/reference/jags.html" class="external-link">jags()</a></code>.
+The <code>n.cores</code> argument is effective only when <code>parallel = TRUE</code>.
 DIC is not calculated. If <code>DIC = TRUE</code> is supplied,
 <code>occumb()</code> issues a warning and ignores the argument.
 When <code>engine = "NIMBLE"</code>, the following arguments are accepted:</p><dl><dt><code>n.cores</code></dt>
@@ -172,8 +175,9 @@ If <code>TRUE</code>, chain \(i\) is seeded with \(i\).
 If a single number, chain \(i\) is seeded with <code>seed + i - 1</code>.
 If a numeric vector of length <code>n.chains</code>, each element is used
 as the seed for the corresponding chain.
-If <code>FALSE</code> or unspecified (default), random seeds are generated
-automatically.</p></dd>
+If omitted, a seed is drawn for each chain from R's current random
+number stream. With <code>FALSE</code>, <code>set.seed(NULL)</code> is called
+before drawing the seeds.</p></dd>
 
 <dt><code>store.data</code></dt>
 <dd><p>Logical; if <code>TRUE</code>, store the input data
@@ -239,13 +243,16 @@ matrices.</p>
 Consider centering and scaling continuous covariates before calling
 <code><a href="occumbData.html">occumbData()</a></code>. Use the same means and standard deviations
 when preparing new data for prediction.</p>
-<p>Explicitly supplying either deprecated argument selects the legacy priors
-for the entire model and issues a warning. The normal priors then have
-precision <code>prior_prec</code> (inverse variance), and each <code>sigma</code>
-has a uniform prior from 0 to <code>prior_ulim</code>. The values in the function
-signature apply only to an omitted argument in this legacy mode.
-To reproduce the former defaults, specify <code>prior_prec = 1e-4</code>
-and <code>prior_ulim = 1e4</code>. Both arguments will be removed in a future release.</p>
+<p>If you supply <code>prior_prec</code> or <code>prior_ulim</code>, <code>occumb()</code>
+issues a deprecation warning and uses the legacy priors. Community means
+and shared effects then have normal priors with precision <code>prior_prec</code>
+(inverse variance), and each between-species standard deviation
+(<code>sigma</code>) has a uniform prior from 0 to <code>prior_ulim</code>.
+Both engines retain the LKJ(1) prior on the correlation matrix.
+In this legacy mode, an omitted argument takes the value shown in the
+function signature. To use the former defaults for these arguments,
+specify <code>prior_prec = 1e-4</code> and <code>prior_ulim = 1e4</code>.
+Both arguments will be removed in a future release.</p>
 <p>See <a href="https://fukayak.github.io/occumb/articles/model_specification.html">the package vignette</a>
 for details on the model specifications in <code>occumb()</code>.</p>
 <p>The <code>data</code> argument requires a dataset object to be generated using
@@ -260,7 +267,16 @@ A set of random initial values is used to perform an MCMC run.</p>
 <p>Both engines integrate out the latent gamma variable \(r\) using a
 Dirichlet-multinomial likelihood. For each saved draw, \(\pi\) is
 sampled from its conditional posterior given \(\phi\), \(u\) and
-the observed counts.</p>
+the observed counts. If a replicate has zero total reads and no species
+is captured in a given draw, the cell probabilities are undefined.
+In this case, <code>occumb()</code> stores a vector of zeros for \(\pi\).</p>
+<p>With <code>engine = "JAGS"</code> and <code>parallel = FALSE</code> (the default),
+all chains are run in a single R process. With JAGS 4, chains are updated
+sequentially. With JAGS 5, however, if your JAGS build supports multiple
+threads, it can update chains in parallel using one thread per chain, even
+when <code>parallel = FALSE</code> and <code>n.cores = 1</code>. Therefore, with JAGS 5,
+users need to take the parallel execution of chains into account when fitting
+multiple models in parallel or working with a limited number of CPU cores.</p>
 <p>The <span class="pkg">jagsUI</span> package provides a <a href="https://kenkellner.com/jagsUI/reference/update.html" class="external-link">method</a> for the
 <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">stats::update()</a></code> generic function. However,
 updating models fitted with <code>occumb()</code> is not supported. Applying
@@ -319,7 +335,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -350,7 +366,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -379,7 +395,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -408,7 +424,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -439,7 +455,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -468,7 +484,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -497,7 +513,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -528,7 +544,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>
@@ -557,7 +573,7 @@ method. <em>Journal of Multivariate Analysis</em> <strong>100</strong>:1989–20
 <span class="r-out co"><span class="r-pr">#&gt;</span> Adaptive phase complete </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 10000 iterations x 4 chains </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Burn-in phase, 5000 iterations x 4 chains </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sampling from joint posterior, 10000 iterations x 4 chains </span>

@@ -13,7 +13,7 @@ jagsUI-style fit object."><meta name="robots" content="noindex"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">occumb</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9005</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">1.3.0.9007</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -130,9 +130,12 @@ or <code>ijk</code>).</p></dd>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional control arguments:</p><dl><dt><code>seed</code></dt>
-<dd><p>See <code>nimble::runMCMC(setSeed = ...)</code>.
-<code>FALSE</code>: no seeding; <code>TRUE</code>: seed chain i with i;
-numeric vector (<code>length = n.chains</code>): per-chain seeds.</p></dd>
+<dd><p>If omitted, a seed is drawn for each chain from
+R's current random number stream. With <code>FALSE</code>, <code>set.seed(NULL)</code>
+is called before drawing the seeds. With <code>TRUE</code>, chain \(i\)
+uses seed \(i\). A single number gives chain \(i\) the seed
+<code>seed + i - 1</code>. A numeric vector of length <code>n.chains</code>
+supplies one seed per chain.</p></dd>
 
 <dt><code>n.cores</code></dt>
 <dd><p>Number of worker processes when <code>parallel=TRUE</code>.

@@ -38,7 +38,7 @@ occumbData(y, spec_cov = NULL, site_cov = NULL, repl_cov = NULL)
 
   A named list of site covariates. Each covariate can be a vector of
   continuous (`numeric` or `integer`) or discrete (`logical`, `factor`,
-  or `character`) variables whose length is `dim(y)[1]` (i.e., the
+  or `character`) variables whose length is `dim(y)[2]` (i.e., the
   number of sites). The order of the sites of the covariate values must
   correspond to that of the site dimension of `y`. `NA`s are not
   allowed.
@@ -96,7 +96,7 @@ summary(data)
 #>  Maximum number of replicates per site, K = 2 
 #>  Number of missing observations = 0 
 #>  Number of replicates per site: 2 (average), 0 (sd) 
-#>  Sequencing depth: 9 (average), 4.7 (sd) 
+#>  Sequencing depth: 9 (average), 4.5 (sd) 
 #> 
 #> Species covariates: 
 #>  cov1 (continuous) 
@@ -118,7 +118,7 @@ summary(data_named)
 #>  Maximum number of replicates per site, K = 2 
 #>  Number of missing observations = 0 
 #>  Number of replicates per site: 2 (average), 0 (sd) 
-#>  Sequencing depth: 9 (average), 1.2 (sd) 
+#>  Sequencing depth: 9 (average), 4.1 (sd) 
 #> 
 #> Species covariates: 
 #>  cov1 (continuous) 

@@ -34,9 +34,10 @@ predict(
 
 - scale:
 
-  The scale on which the prediction is made. `type = "response"` returns
-  the prediction on the original scale of the parameter. `type = "link"`
-  returns the prediction on the link scale of the parameter.
+  The scale on which the prediction is made. `scale = "response"`
+  returns the prediction on the original scale of the parameter.
+  `scale = "link"` returns the prediction on the link scale of the
+  parameter.
 
 - type:
 
@@ -56,11 +57,11 @@ predict(
 Predictions are obtained as a matrix or array that can have dimensions
 corresponding to statistics (or samples), species, sites, and
 replicates. The `dimension` and `label` attributes are added to the
-output object to inform these dimensions. If the sequence read count
-data `y` has species, site, or replicate names appended as the
-`dimnames` attribute (see Details in
-[`occumbData()`](https://fukayak.github.io/occumb/dev/reference/occumbData.md)),
-they will be copied into the `label` attribute of the returned object.
+output object to inform these dimensions. The `label` attribute uses
+species names from the fitted data and site and replicate names from
+`newdata` when supplied, or from the fitted data otherwise. These names
+come from the `dimnames` of the sequence read count array `y`, when
+available.
 
 When `output_dataframe = TRUE`, the results are returned in data frame
 format where the attributes obtained when `output_dataframe = FALSE` are
@@ -76,9 +77,15 @@ specific to the individual species being modeled since they depend on
 the estimated species-specific effects (i.e., `alpha`, `beta`, and
 `gamma`; see [the package
 vignette](https://fukayak.github.io/occumb/articles/model_specification.html)
-for details). When providing `newdata`, it must thus be assumed that the
-set of species contained in `newdata` is the same as that of the data
-being fitted.
+for details).
+
+`newdata` must contain the same species in the same order as the fitted
+data. [`predict()`](https://rdrr.io/r/stats/predict.html) matches
+species by position. If the species names differ, it issues a warning
+and uses the names from the fitted data without reordering the species.
+All covariates must have the same names, order, and classes as in the
+fitted data, including covariates unused by the parameter being
+predicted.
 
 For terms such as `scale(x)`, `poly(x, 2)`, and
 `splines::ns(x, df = 3)`,
@@ -91,3 +98,9 @@ the fitted levels, including a single level. Values may appear in any
 order. For factors, the order of the levels returned by
 [`levels()`](https://rdrr.io/r/base/levels.html) must be consistent with
 their order in the fitted data.
+
+Starting with version 2.0.0,
+[`occumb()`](https://fukayak.github.io/occumb/dev/reference/occumb.md)
+stores the contrasts used for model fitting. For models fitted with
+earlier versions, restore the `options(contrasts = ...)` setting used
+when fitting the model before making predictions.
