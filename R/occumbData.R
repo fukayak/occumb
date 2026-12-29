@@ -185,7 +185,7 @@ setValidity("occumbData", function(object) {
 #'                 Each covariate can be a vector of continuous (\code{numeric}
 #'                 or \code{integer}) or discrete (\code{logical},
 #'                 \code{factor}, or \code{character}) variables whose length
-#'                 is \code{dim(y)[1]} (i.e., the number of sites).
+#'                 is \code{dim(y)[2]} (i.e., the number of sites).
 #'                 The order of the sites of the covariate values must
 #'                 correspond to that of the site dimension of `y`.
 #'                 \code{NA}s are not allowed.

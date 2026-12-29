@@ -47,7 +47,7 @@ setClass("occumbGof",
 #' @param cores The number of cores to use for parallelization.
 #' @param plot Logical, determine if draw scatter plots of the fit statistics.
 #' @param ... Additional arguments passed to the default \code{plot} method.
-#' @return A list with the following named elements:
+#' @return An S4 object of class \code{occumbGof} with the following slots.
 #'      \describe{
 #'          \item{\code{stats}}{The discrepancy statistics applied.}
 #'          \item{\code{p_value}}{Bayesian \eqn{p}-value.}

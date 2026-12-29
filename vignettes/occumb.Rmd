@@ -116,9 +116,6 @@ fit1x <- occumb(
 )
 ```
 
-Note that when fitting a model using `occumb()`, a warning message `"At least one Rhat value could not be calculated."` may appear. Usually, this warning can be ignored safely. In models fit by `occumb()`, the values of some latent variables may not change across MCMC iterations, making it impossible to compute `Rhat` values for them. This is the correct behavior of the model, but it can cause the above warning to be displayed even when the MCMC method is working properly.
-
-
 ## Check posterior samples
 
 With the `fit1` object, we will examine how to access and diagnose the posterior sample obtained using `occumb()`.
@@ -128,6 +125,11 @@ Enter the object name `fit1` to display a summary of the MCMC results, including
 ```{r, eval = FALSE}
 fit1 # Result not shown
 ```
+
+When you print a fitted model, you may see the warning "Some Rhat values could not be calculated."
+This can happen when a latent variable remains constant across MCMC iterations. For example, if species `i` was detected at site `j`, then `z[i, j]` equals 1 in every draw.
+In such cases, an undefined `Rhat` does not by itself indicate a convergence problem.
+If some `Rhat` values exceed 1.1, you may also see a separate warning, "Rhat values indicate convergence failure."
 
 The `plot()` function draws a trace plot and density plot for each parameter.
 Here we select the four community means (`Mu`).
@@ -636,7 +638,9 @@ newdata <- occumbData(
 )
 ```
 
-Covariate values are relevant to the prediction but not the sequence read counts. Hence, any hypothetical data may be given to the sequence read count data, `y`, which was set to an array with elements of 1, `new_y`, here. Let's verify that `newdata` is a dataset with `I = 50` species, `J = 2` sites, and `K = 1` replicate, including `mismatch` and `riverbank` as covariates. Note that the first site is labeled (for demonstration purposes) as a site with vegetation (`with_vegetation`) and the second site as a site without vegetation (`without_vegetation`).
+`predict()` uses the covariates in `newdata` and ignores the sequence read counts. The placeholder array `y` must still meet the requirements of `occumbData()`, including at least one positive count in the entire array. Here we use an array of ones.
+
+Let's verify that `newdata` is a dataset with `I = 50` species, `J = 2` sites, and `K = 1` replicate, including `mismatch` and `riverbank` as covariates. Note that the first site is labeled (for demonstration purposes) as a site with vegetation (`with_vegetation`) and the second site as a site without vegetation (`without_vegetation`).
 
 ```{r, eval = FALSE}
 summary(newdata)

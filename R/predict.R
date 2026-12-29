@@ -9,8 +9,8 @@ NULL
 #'  used for prediction. If omitted, the fitted covariates are used.
 #' @param parameter The parameter to be predicted.
 #' @param scale The scale on which the prediction is made.
-#'  \code{type = "response"} returns the prediction on the original scale of the
-#'  parameter. \code{type = "link"} returns the prediction on the link scale of
+#'  \code{scale = "response"} returns the prediction on the original scale of the
+#'  parameter. \code{scale = "link"} returns the prediction on the link scale of
 #'  the parameter.
 #' @param type The type of prediction.
 #'  \code{type = "quantiles"} returns 50% quantile as the posterior median of
@@ -25,10 +25,10 @@ NULL
 #'  corresponding to statistics (or samples), species, sites, and replicates.
 #'  The \code{dimension} and \code{label} attributes are added to the output
 #'  object to inform these dimensions.
-#'  If the sequence read count data \code{y} has species, site, or replicate
-#'  names appended as the \code{dimnames} attribute (see Details in
-#'  \code{\link{occumbData}()}), they will be copied into the \code{label}
-#'  attribute of the returned object.
+#'  The \code{label} attribute uses species names from the fitted data and
+#'  site and replicate names from \code{newdata} when supplied, or from the
+#'  fitted data otherwise. These names come from the \code{dimnames} of
+#'  the sequence read count array \code{y}, when available.
 #'
 #'  When \code{output_dataframe = TRUE}, the results are returned in data
 #'  frame format where the attributes obtained when
@@ -41,9 +41,13 @@ NULL
 #'  modeled since they depend on the estimated species-specific effects (i.e.,
 #'  \code{alpha}, \code{beta}, and \code{gamma}; see
 #'  \href{https://fukayak.github.io/occumb/articles/model_specification.html}{the package vignette} for details).
-#'  When providing \code{newdata}, it must thus be assumed that the set of
-#'  species contained in \code{newdata} is the same as that of the data being
-#'  fitted.
+#'
+#'  \code{newdata} must contain the same species in the same order as the
+#'  fitted data. \code{predict()} matches species by position. If the species
+#'  names differ, it issues a warning and uses the names from the fitted data
+#'  without reordering the species.
+#'  All covariates must have the same names, order, and classes as in the
+#'  fitted data, including covariates unused by the parameter being predicted.
 #'
 #'  For terms such as \code{scale(x)}, \code{poly(x, 2)}, and
 #'  \code{splines::ns(x, df = 3)}, \code{predict()} uses the centering and
@@ -54,6 +58,11 @@ NULL
 #'  of the fitted levels, including a single level. Values may appear in any
 #'  order. For factors, the order of the levels returned by \code{levels()}
 #'  must be consistent with their order in the fitted data.
+#'
+#'  Starting with version 2.0.0, \code{occumb()} stores the contrasts used
+#'  for model fitting. For models fitted with earlier versions, restore the
+#'  \code{options(contrasts = ...)} setting used when fitting the model
+#'  before making predictions.
 #' @export
 setMethod("predict", signature(object = "occumbFit"),
   function(object,

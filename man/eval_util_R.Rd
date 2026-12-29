@@ -19,8 +19,8 @@ eval_util_R(
 utility is evaluated. It must include columns named \code{J}, \code{K}, and \code{N},
 which specify the number of sites, number of replicates per site, and
 sequencing depth per replicate, respectively.
-\code{J}, \code{K}, and \code{N} must be numeric vectors greater than 0. When \code{J} and \code{K}
-contain decimal values, they are discarded and treated as integers.
+\code{J}, \code{K}, and \code{N} must be numeric vectors with values of at least 1.
+Fractional parts of \code{J} and \code{K} are discarded.
 Additional columns are ignored, but may be included.}
 
 \item{fit}{An \code{occumbFit} object.}
@@ -58,7 +58,7 @@ The utility of a regional species diversity assessment can be defined as
 the number of species expected to be detected in the region of interest
 (Fukaya et al. 2022). \code{eval_util_R()} evaluates this utility for the region
 modeled in the \code{occumbFit} object for the combination of \code{J}, \code{K}, and \code{N}
-values specified in the \code{conditions} argument.
+values specified in the \code{settings} argument.
 Such evaluations can be used to balance \code{J}, \code{K}, and \code{N} to maximize the
 utility under a constant budget (possible combinations of \code{J}, \code{K}, and \code{N}
 under a specified budget and cost values are easily obtained using
@@ -70,7 +70,7 @@ view.
 
 The expected utility is defined as the expected value of the conditional
 utility in the form:
-\deqn{U(J, K, N \mid \boldsymbol{r}, \boldsymbol{u}) = \sum_{i = 1}^{I}\left\{1 - \prod_{j = 1}^{J}\prod_{k = 1}^{K}\left(1 - \frac{u_{ijk}r_{ijk}}{\sum_{m = 1}^{I}u_{mjk}r_{mjk}} \right)^N \right\}}{U(J, K, N | r, u) = sum_{i}((1 - \prod_{j}\prod_{k}(1 - (u[i, j, k] * r[i, j, k])/sum(u[, j, k] * r[, j, k])))^N)}
+\deqn{U(J, K, N \mid \boldsymbol{r}, \boldsymbol{u}) = \sum_{i = 1}^{I}\left\{1 - \prod_{j = 1}^{J}\prod_{k = 1}^{K}\left(1 - \frac{u_{ijk}r_{ijk}}{\sum_{m = 1}^{I}u_{mjk}r_{mjk}} \right)^N \right\}}{U(J, K, N | r, u) = sum_{i}(1 - \prod_{j}\prod_{k}((1 - (u[i, j, k] * r[i, j, k])/sum(u[, j, k] * r[, j, k]))^N))}
 where \eqn{u_{ijk}}{u[i, j, k]} is a latent indicator variable representing
 the inclusion of the sequence of species \eqn{i}{i} in replicate \eqn{k}{k}
 at site \eqn{j}{j}, and \eqn{r_{ijk}}{r[i, j, k]} is a latent variable that

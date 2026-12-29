@@ -19,7 +19,7 @@
 * Clarify in the documentation that updating models fitted with `occumb()` via the `update()` method provided by `jagsUI` is not supported.
 * Discontinue DIC for new JAGS fits. `DIC = TRUE` issues a warning and is ignored.
 * Fix a bug in the effect labels in `get_post_summary(fit, "rho", output_dataframe = TRUE)` for NIMBLE fits with four or more species-specific effects. New NIMBLE fits also list the correlations in the same order as JAGS.
-* Updated vignettes.
+* Updated help documents and vignettes.
 
 ## occumb 1.3.0 (2026-04-04)
 * Add an option to select the NIMBLE engine in `occumb()` (thanks to `hoxo-m`).

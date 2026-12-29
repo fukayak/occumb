@@ -11,7 +11,9 @@
 #'  \code{fit}:
 #'  \describe{
 #'  \item{\code{z}}{Site occupancy status of species.}
-#'  \item{\code{pi}}{Multinomial probabilities of species sequence read counts.}
+#'  \item{\code{pi}}{Multinomial probabilities of species sequence read counts.
+#'  If a replicate has zero total reads and no species is captured in a given
+#'  draw, \code{pi} is a vector of zeros marking undefined cell probabilities.}
 #'  \item{\code{phi}}{Sequence relative dominance of species.}
 #'  \item{\code{theta}}{Sequence capture probabilities of species.}
 #'  \item{\code{psi}}{Site occupancy probabilities of species.}
@@ -37,34 +39,35 @@
 #'  See \href{https://fukayak.github.io/occumb/articles/model_specification.html}{the package vignette}
 #'  for details of these parameters.
 #'
-#'  The parameter may have dimensions corresponding to species, sites,
-#'  replicates, and effects (covariates), and when
-#'  \code{output_dataframe = FALSE}, the \code{dimension} and \code{label}
-#'  attributes are added to the output object to inform these dimensions.
-#'  If the sequence read count data \code{y} have species, site, or replicate
-#'  names appended as the \code{dimnames} attribute (see Details in
-#'  \code{\link{occumbData}()}), they are copied into the \code{label}
-#'  attribute of the returned object.
+#'  Starting with version 2.0.0, \code{occumb()} stores the contrasts used
+#'  for model fitting. To obtain the correct effect labels for models fitted
+#'  with earlier versions, restore the \code{options(contrasts = ...)} setting
+#'  used when fitting the model before extracting samples or summaries.
 #' @param fit An \code{occumbFit} object.
 #' @param parameter A string of parameter name. See Details for possible choices
 #'  and corresponding parameters.
 #' @param output_dataframe If \code{TRUE}, results are returned in data frame
 #'  format.
 #' @return
-#'  By default, \code{get_post_samples()} returns a vector, matrix, or array of
-#'  posterior samples for a selected parameter.
+#'  By default, \code{get_post_samples()} returns a matrix or array with
+#'  posterior draws along the first dimension.
 #'
-#'  \code{get_post_summary()} returns, by default, a table (matrix) of the
-#'  posterior summary of the selected parameters. The elements of the posterior
-#'  summary are the same as those obtained with the \code{\link[jagsUI]{jags}()}
-#'  function in the \code{jagsUI} package: they include the mean, standard
-#'  deviation, percentiles of posterior samples; the \code{Rhat} statistic;
-#'  the effective sample size, \code{n.eff}; \code{overlap0}, which checks if 0
-#'  falls in the parameter's 95% credible interval; and the proportion of the
-#'  posterior with the same sign as the mean, \code{f}.
+#'  By default, \code{get_post_summary()} returns a matrix with one row per
+#'  element of the selected parameter. If the summary has only one row,
+#'  the function returns a named vector. As in \code{\link[jagsUI]{jags}()},
+#'  the summary includes the posterior mean, standard deviation, percentiles,
+#'  the \code{Rhat} statistic, and the effective sample size (\code{n.eff}).
+#'  It also includes \code{overlap0}, which indicates whether the 95% credible
+#'  interval contains zero, and \code{f}, the proportion of posterior draws
+#'  with the same sign as the mean.
 #'
-#'  The \code{dimension} and \code{label} attributes of the output object
-#'  provide information regarding the dimensions of the parameter.
+#'  When \code{output_dataframe = FALSE}, the \code{dimension} attribute
+#'  identifies the parameter dimensions and, for samples, the draw dimension.
+#'  The \code{label} attribute provides effect names and any relevant species,
+#'  site, or replicate names from the \code{dimnames} of the sequence read
+#'  count array \code{y}.
+#'  For \code{z}, \code{pi}, \code{phi}, \code{theta}, and \code{psi},
+#'  \code{label} is omitted if none of the relevant dimensions have names.
 #'
 #'  When \code{output_dataframe = TRUE}, the results are returned in data
 #'  frame format where the attributes obtained when

@@ -90,8 +90,9 @@ If \code{TRUE}, chain \eqn{i} is seeded with \eqn{i}.
 If a single number, chain \eqn{i} is seeded with \code{seed + i - 1}.
 If a numeric vector of length \code{n.chains}, each element is used
 as the seed for the corresponding chain.
-If \code{FALSE} or unspecified (default), random seeds are generated
-automatically.}
+If omitted, a seed is drawn for each chain from R's current random
+number stream. With \code{FALSE}, \code{set.seed(NULL)} is called
+before drawing the seeds.}
 \item{\code{store.data}}{Logical; if \code{TRUE}, store the input data
 and initial values in the returned object. Defaults to \code{FALSE}.}
 \item{\code{verbose}}{Logical; controls NIMBLE's verbosity.
@@ -160,13 +161,16 @@ Consider centering and scaling continuous covariates before calling
 \code{\link{occumbData}()}. Use the same means and standard deviations
 when preparing new data for prediction.
 
-Explicitly supplying either deprecated argument selects the legacy priors
-for the entire model and issues a warning. The normal priors then have
-precision \code{prior_prec} (inverse variance), and each \code{sigma}
-has a uniform prior from 0 to \code{prior_ulim}. The values in the function
-signature apply only to an omitted argument in this legacy mode.
-To reproduce the former defaults, specify \code{prior_prec = 1e-4}
-and \code{prior_ulim = 1e4}. Both arguments will be removed in a future release.
+If you supply \code{prior_prec} or \code{prior_ulim}, \code{occumb()}
+issues a deprecation warning and uses the legacy priors. Community means
+and shared effects then have normal priors with precision \code{prior_prec}
+(inverse variance), and each between-species standard deviation
+(\code{sigma}) has a uniform prior from 0 to \code{prior_ulim}.
+Both engines retain the LKJ(1) prior on the correlation matrix.
+In this legacy mode, an omitted argument takes the value shown in the
+function signature. To use the former defaults for these arguments,
+specify \code{prior_prec = 1e-4} and \code{prior_ulim = 1e4}.
+Both arguments will be removed in a future release.
 
 See \href{https://fukayak.github.io/occumb/articles/model_specification.html}{the package vignette}
 for details on the model specifications in \code{occumb()}.
@@ -185,7 +189,9 @@ A set of random initial values is used to perform an MCMC run.
 Both engines integrate out the latent gamma variable \eqn{r} using a
 Dirichlet-multinomial likelihood. For each saved draw, \eqn{\pi} is
 sampled from its conditional posterior given \eqn{\phi}, \eqn{u} and
-the observed counts.
+the observed counts. If a replicate has zero total reads and no species
+is captured in a given draw, the cell probabilities are undefined.
+In this case, \code{occumb()} stores a vector of zeros for \eqn{\pi}.
 
 With \code{engine = "JAGS"} and \code{parallel = FALSE} (the default),
 all chains are run in a single R process. With JAGS 4, chains are updated

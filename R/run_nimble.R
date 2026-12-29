@@ -24,9 +24,12 @@
 #'   \pkg{parallel} package.
 #' @param ... Additional control arguments:
 #'   \describe{
-#'     \item{\code{seed}}{See \code{nimble::runMCMC(setSeed = ...)}.
-#'       \code{FALSE}: no seeding; \code{TRUE}: seed chain i with i;
-#'       numeric vector (\code{length = n.chains}): per-chain seeds.}
+#'     \item{\code{seed}}{If omitted, a seed is drawn for each chain from
+#'       R's current random number stream. With \code{FALSE}, \code{set.seed(NULL)}
+#'       is called before drawing the seeds. With \code{TRUE}, chain \eqn{i}
+#'       uses seed \eqn{i}. A single number gives chain \eqn{i} the seed
+#'       \code{seed + i - 1}. A numeric vector of length \code{n.chains}
+#'       supplies one seed per chain.}
 #'     \item{\code{n.cores}}{Number of worker processes when \code{parallel=TRUE}.
 #'       Defaults to \code{parallel::detectCores() - 1} (minimum 1), capped at
 #'       \code{n.chains}.}

@@ -24,7 +24,7 @@ gof(
 \item{...}{Additional arguments passed to the default \code{plot} method.}
 }
 \value{
-A list with the following named elements:
+An S4 object of class \code{occumbGof} with the following slots.
 \describe{
 \item{\code{stats}}{The discrepancy statistics applied.}
 \item{\code{p_value}}{Bayesian \eqn{p}-value.}

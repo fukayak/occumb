@@ -10,7 +10,7 @@
 #'  status of species, \eqn{z}{z}, sequence capture probabilities of species,
 #'  \eqn{\theta}{theta}, and sequence relative dominance of species,
 #'  \eqn{\phi}{phi}, for the combination of `K` and `N` values specified in the
-#'  `conditions` argument.
+#'  `settings` argument.
 #'  Such evaluations can be used to balance `K` and `N` to maximize the utility
 #'  under a constant budget (possible combinations of `K` and `N` under a
 #'  specified budget and cost values are easily obtained using `list_cond_L()`;
@@ -20,7 +20,7 @@
 #'  a satisfactory level of `K` and `N` from a purely technical point of view.
 #' The expected utility is defined as the expected value of the conditional
 #'  utility in the form:
-#'  \deqn{U(K, N \mid \boldsymbol{r}, \boldsymbol{u}) = \frac{1}{J}\sum_{j = 1}^{J}\sum_{i = 1}^{I}\left\{1 - \prod_{k = 1}^{K}\left(1 - \frac{u_{ijk}r_{ijk}}{\sum_{m = 1}^{I}u_{mjk}r_{mjk}} \right)^N \right\}}{U(K, N | r, u) = (1 / J) * sum_{j, i}((1 - \prod_{k}(1 - (u[i, j, k] * r[i, j, k])/sum(u[, j, k] * r[, j, k])))^N)}
+#'  \deqn{U(K, N \mid \boldsymbol{r}, \boldsymbol{u}) = \frac{1}{J}\sum_{j = 1}^{J}\sum_{i = 1}^{I}\left\{1 - \prod_{k = 1}^{K}\left(1 - \frac{u_{ijk}r_{ijk}}{\sum_{m = 1}^{I}u_{mjk}r_{mjk}} \right)^N \right\}}{U(K, N | r, u) = (1 / J) * sum_{j, i}(1 - \prod_{k}((1 - (u[i, j, k] * r[i, j, k])/sum(u[, j, k] * r[, j, k]))^N))}
 #'  where \eqn{u_{ijk}}{u[i, j, k]} is a latent indicator variable representing
 #'  the inclusion of the sequence of species \eqn{i}{i} in replicate \eqn{k}{k}
 #'  at site \eqn{j}{j}, and \eqn{r_{ijk}}{r[i, j, k]} is a latent variable that
@@ -64,8 +64,8 @@
 #'  utility is evaluated. It must include columns named `K` and `N`, which
 #'  specify the number of replicates per site and the sequencing depth per
 #'  replicate, respectively.
-#'  `K` and `N` must be numeric vectors greater than 0. When `K` contains a
-#'  decimal value, it is discarded and treated as an integer.
+#'  `K` and `N` must be numeric vectors with values of at least 1.
+#'  Fractional parts of `K` are discarded.
 #'  Additional columns are ignored, but may be included.
 #' @param fit An `occumbFit` object.
 #' @param z Sample values of site occupancy status of species stored in an array
@@ -220,7 +220,7 @@ eval_util_L <- function(settings,
 #'  the number of species expected to be detected in the region of interest
 #'  (Fukaya et al. 2022). `eval_util_R()` evaluates this utility for the region
 #'  modeled in the `occumbFit` object for the combination of `J`, `K`, and `N`
-#'  values specified in the `conditions` argument.
+#'  values specified in the `settings` argument.
 #'  Such evaluations can be used to balance `J`, `K`, and `N` to maximize the
 #'  utility under a constant budget (possible combinations of `J`, `K`, and `N`
 #'  under a specified budget and cost values are easily obtained using
@@ -232,7 +232,7 @@ eval_util_L <- function(settings,
 #' 
 #' The expected utility is defined as the expected value of the conditional
 #'  utility in the form:
-#'  \deqn{U(J, K, N \mid \boldsymbol{r}, \boldsymbol{u}) = \sum_{i = 1}^{I}\left\{1 - \prod_{j = 1}^{J}\prod_{k = 1}^{K}\left(1 - \frac{u_{ijk}r_{ijk}}{\sum_{m = 1}^{I}u_{mjk}r_{mjk}} \right)^N \right\}}{U(J, K, N | r, u) = sum_{i}((1 - \prod_{j}\prod_{k}(1 - (u[i, j, k] * r[i, j, k])/sum(u[, j, k] * r[, j, k])))^N)}
+#'  \deqn{U(J, K, N \mid \boldsymbol{r}, \boldsymbol{u}) = \sum_{i = 1}^{I}\left\{1 - \prod_{j = 1}^{J}\prod_{k = 1}^{K}\left(1 - \frac{u_{ijk}r_{ijk}}{\sum_{m = 1}^{I}u_{mjk}r_{mjk}} \right)^N \right\}}{U(J, K, N | r, u) = sum_{i}(1 - \prod_{j}\prod_{k}((1 - (u[i, j, k] * r[i, j, k])/sum(u[, j, k] * r[, j, k]))^N))}
 #'  where \eqn{u_{ijk}}{u[i, j, k]} is a latent indicator variable representing
 #'  the inclusion of the sequence of species \eqn{i}{i} in replicate \eqn{k}{k}
 #'  at site \eqn{j}{j}, and \eqn{r_{ijk}}{r[i, j, k]} is a latent variable that
@@ -286,8 +286,8 @@ eval_util_L <- function(settings,
 #'  utility is evaluated. It must include columns named `J`, `K`, and `N`,
 #'  which specify the number of sites, number of replicates per site, and
 #'  sequencing depth per replicate, respectively.
-#'  `J`, `K`, and `N` must be numeric vectors greater than 0. When `J` and `K`
-#'  contain decimal values, they are discarded and treated as integers.
+#'  `J`, `K`, and `N` must be numeric vectors with values of at least 1.
+#'  Fractional parts of `J` and `K` are discarded.
 #'  Additional columns are ignored, but may be included.
 #' @param fit An `occumbFit` object.
 #' @param psi Sample values of the site occupancy probabilities of species
