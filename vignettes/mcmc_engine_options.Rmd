@@ -12,69 +12,82 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-As of occumb v1.3.0, users can choose NIMBLE instead of JAGS for MCMC sampling in the `occumb()` function.
-To use NIMBLE, simply specify `engine = “NIMBLE”` when calling `occumb()`.
+JAGS is the default MCMC engine in `occumb()`.
+Users can also choose [NIMBLE](https://r-nimble.org/) (available since occumb v1.3.0) by setting `engine = "NIMBLE"`.
 
-[NIMBLE](https://r-nimble.org/) is an actively developed MCMC engine.
-As shown in the benchmark results below, NIMBLE demonstrates exceptionally high performance when fitting models with `occumb()`.
-Therefore, while the default MCMC engine for `occumb()` remains JAGS, users are encouraged to use NIMBLE for model fitting.
+Starting with occumb v2.0.0, both engines integrate out the latent gamma variables `r` using a Dirichlet-multinomial likelihood.
+For the two datasets described below, this marginalization substantially improved sampling efficiency in both engines, particularly for parameters whose chains had mixed slowly in the earlier implementation.
+It also reduced the number of iterations needed for burn-in.
 
-NIMBLE allows flexible changes to the sampling algorithm for each parameter.
+NIMBLE allows different sampling algorithms for different parameters.
 With the default priors, occumb uses the gradient-based Barker sampler for `Mu` and a separate slice sampler for each `sigma`.
 The half-normal prior is a truncated normal distribution, for which NIMBLE does not provide the derivatives required by Barker.
 With the legacy uniform prior, occumb also uses Barker for `sigma`.
 
-In NIMBLE, models are compiled at runtime, so there is a delay before MCMC begins.
-In addition, compared to fitting with JAGS, fitting with NIMBLE can require a longer burn-in period.
-Even so, NIMBLE is likely to take less time overall: at a modest estimate, NIMBLE can produce higher-quality MCMC samples in less than half the time required by JAGS.
-
-
 ## Benchmarks
 
-To evaluate NIMBLE’s relative performance compared to JAGS, a benchmark was conducted using the `fish` eDNA dataset included in the package and [an aquatic insect eDNA dataset](https://github.com/fukayak/eDNA_aquatic_insects).
-The same model was applied to each dataset using `occumb()` to compare the distributions of effective sample sizes (ESS) generated per unit time (hour), as a measure of MCMC sampling efficiency, and the distributions of R-hat values, as a measure of convergence, between JAGS and NIMBLE.
+We compared JAGS and NIMBLE using the `fish` eDNA dataset included in occumb and [an aquatic insect eDNA dataset](https://github.com/fukayak/eDNA_aquatic_insects).
+We used JAGS 5.0.3 and NIMBLE 1.4.3 with occumb 1.3.0.9003, a development version that included the marginalization and new default priors introduced in v2.0.0.
+For each dataset, we fitted the same model with both engines using the default priors and ran three chains in parallel.
+We adjusted the number of iterations and the thinning interval for each engine to retain the same number of draws in approximately the same amount of time.
+
+To measure sampling efficiency, we divided the effective sample size (ESS) of each parameter by the elapsed time in hours for the entire call to `occumb()`.
+We used R-hat (`Rhat`) to assess convergence.
+We excluded `pi` and `z` from both the ESS and R-hat summaries.
+
+<style>
+.engine-plots img {
+  box-sizing: border-box;
+  width: calc(50% - 5px);
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .engine-plots img { width: 100%; }
+}
+</style>
 
 ### Fish dataset
 
-In the model for the fish dataset, `formula_psi = ~riverbank` and `formula_phi_shared = ~mismatch` were specified.
-To ensure that the chains converge to a stationary distribution, the following MCMC settings were specified: `n.burnin = 30000`, `n.thin = 500`, and `n.iter = 530000` for JAGS, and `n.burnin = 750000`, `n.thin = 250`, and `n.iter = 1000000` for NIMBLE.
-Three chains were run in parallel.
+For the fish dataset, we specified `formula_psi = ~riverbank` and `formula_phi_shared = ~mismatch`.
+We used `n.burnin = 5000`, `n.thin = 40`, and `n.iter = 405000` for JAGS, and `n.burnin = 10000`, `n.thin = 90`, and `n.iter = 910000` for NIMBLE.
+Both engines retained 10,000 draws per chain.
 
-<div style="display: flex; gap: 10px;">
-<img src="images/ess_fish.png" style="width: 50%;" />
-<img src="images/rhat_fish.png" style="width: 50%;" />
+<div class="engine-plots">
+<img src="images/ess_fish.png" alt="Distribution of ESS per hour for the fish model by MCMC engine" />
+<img src="images/rhat_fish.png" alt="Distribution of R-hat for the fish model by MCMC engine" />
 </div>
 
-| MCMC engine   | Mean ESS per hour | Minimum ESS per hour | Maximum R-hat |
-| :----         | ----:             | ----:                | ----:         |
-| JAGS          | 33.692            | 0.222                | 1.226         |
-| NIMBLE        | 123.238           | 4.945                | 1.026         |
+| MCMC engine | Mean ESS per hour | Minimum ESS per hour | Maximum R-hat |
+| :---- | ----: | ----: | ----: |
+| JAGS | 2152.748 | 330.692 | 1.003 |
+| NIMBLE | 1503.605 | 63.149 | 1.008 |
 
-Compared to JAGS, NIMBLE showed a significant improvement in the ESS generated per hour, with the average increasing by 3.7 times and the minimum by 22.3 times.
-In NIMBLE, the R-hat values were also generally lower than those in JAGS, indicating better convergence (`pi` and `z` were excluded from the R-hat evaluation).
+The mean ESS per hour with JAGS was 1.4 times that with NIMBLE.
+For the minimum ESS per hour, the ratio was 5.2.
+The R-hat values were very close to 1 for both engines, but JAGS had lower values overall.
 
 ### Aquatic insects dataset
 
-In the model for the aquatic insects dataset, `formula_phi_shared = ~ order + mismatch` and `formula_theta_shared = ~ order + vol` were specified.
-To ensure that the chains converge to a stationary distribution, the following MCMC settings were specified: `n.burnin = 50000`, `n.thin = 200`, and `n.iter = 250000` for JAGS, and `n.burnin = 300000`, `n.thin = 200`, and `n.iter = 500000` for NIMBLE.
-Three chains were run in parallel.
+For the aquatic insect dataset, we specified `formula_phi_shared = ~ order + mismatch` and `formula_theta_shared = ~ order + vol`.
+We used `n.burnin = 5000`, `n.thin = 37`, and `n.iter = 190000` for JAGS, and `n.burnin = 10000`, `n.thin = 62`, and `n.iter = 320000` for NIMBLE.
+Both engines retained 5,000 draws per chain.
 
-<div style="display: flex; gap: 10px;">
-<img src="images/ess_insects.png" style="width: 50%;" />
-<img src="images/rhat_insects.png" style="width: 50%;" />
+<div class="engine-plots">
+<img src="images/ess_insects.png" alt="Distribution of ESS per hour for the aquatic insect model by MCMC engine" />
+<img src="images/rhat_insects.png" alt="Distribution of R-hat for the aquatic insect model by MCMC engine" />
 </div>
 
-| MCMC engine   | Mean ESS per hour | Minimum ESS per hour | Maximum R-hat |
-| :----         | ----:             | ----:                | ----:         |
-| JAGS          | 9.737             | 0.273                | 1.070         |
-| NIMBLE        | 72.499            | 4.981                | 1.014         |
+| MCMC engine | Mean ESS per hour | Minimum ESS per hour | Maximum R-hat |
+| :---- | ----: | ----: | ----: |
+| JAGS | 617.253 | 79.433 | 1.001 |
+| NIMBLE | 520.408 | 20.017 | 1.007 |
 
-
-Again, sampling efficiency has improved significantly in NIMBLE compared to JAGS.
-Using NIMBLE, the average number of ESS generated per hour increased by a factor of 7.4 compared to JAGS, and the minimum value increased by a factor of 18.3; R-hat values were generally lower than those of JAGS.
+For this dataset, the ratios of JAGS to NIMBLE were 1.2 for the mean ESS per hour and 4.0 for the minimum.
+The R-hat values showed the same pattern as in the fish dataset.
 
 ## Conclusion
 
-NIMBLE can significantly improve the efficiency of model fitting in occumb.
-Using NIMBLE as the MCMC engine is thus recommended when fitting models.
+In these two examples, JAGS achieved higher mean and minimum ESS per hour than NIMBLE.
+We note that both engines largely benefited from marginalization (results not shown) and can sample efficiently.
+Sampling efficiency may depend on the data and the model; to choose an engine for your analysis, you may want to check convergence and compare ESS per hour for the parameters of interest using your own data and model.
 
