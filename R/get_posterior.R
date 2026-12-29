@@ -80,8 +80,8 @@
 #'                           c("site 1", "site 2"), NULL)
 #' data_named <- occumbData(y = y_named)
 #'
-#' # Fitting a null model
-#' fit <- occumb(data = data_named, n.iter = 10100)
+#' # Keep only 10 draws per chain for this example
+#' fit <- occumb(data = data_named, n.burnin = 5000, n.iter = 5100)
 #'
 #' # Extract posterior samples
 #' (post_sample_z <- get_post_samples(fit, "z"))

@@ -16,9 +16,9 @@ occumb(
   data,
   n.chains = 4,
   n.adapt = NULL,
-  n.burnin = 10000,
+  n.burnin = 5000,
   n.thin = 10,
-  n.iter = 20000,
+  n.iter = 15000,
   parallel = FALSE,
   engine = c("JAGS", "NIMBLE"),
   ...

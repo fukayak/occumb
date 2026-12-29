@@ -15,6 +15,7 @@
     * Add shared helpers for marginalizing r and reconstructing pi.
     * Fix failures when reconstructing `pi` after MCMC with very small or large `phi` values in either engine. If any saved `phi` values round to zero or infinity, `occumb()` retains the draws and warns that posterior summaries of `phi` may be unreliable.
     * Keep `gof(fit, stats = "deviance")` available for both engines using the saved `pi` draws. Replicates with zero total reads contribute zero to all three goodness-of-fit statistics, including when no species were captured.
+* Change `occumb()` defaults to `n.burnin = 5000` and `n.iter = 15000` (previously `10000` and `20000`, respectively). Marginalizing the latent gamma variables allows a shorter burn-in for both engines while keeping 10,000 iterations per chain after burn-in.
 * Clarify in the documentation that updating models fitted with `occumb()` via the `update()` method provided by `jagsUI` is not supported.
 * Discontinue DIC for new JAGS fits. `DIC = TRUE` issues a warning and is ignored.
 * Fix a bug in the effect labels in `get_post_summary(fit, "rho", output_dataframe = TRUE)` for NIMBLE fits with four or more species-specific effects. New NIMBLE fits also list the correlations in the same order as JAGS.
